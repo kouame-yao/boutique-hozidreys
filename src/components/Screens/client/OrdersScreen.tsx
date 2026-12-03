@@ -1,49 +1,115 @@
-import imageUlistration from '#/asset/product.png'
 import TitleBar from '#/components/TitleBar'
-function OrdersScrenn() {
-  return <ShoopListsCard />
-}
-export default OrdersScrenn
-const ShoopListsCard = () => {
+import { useAllCommande } from '#/hook/admin-query-hook/commande'
+import type { commandeType } from '#/schema'
+import { formatDate } from '#/utils/FormatDate'
+import { useState } from 'react'
+
+function OrdersScreen() {
+  const { data = [], isLoading } = useAllCommande()
+  const [selectedOrder, setSelectedOrder] = useState<commandeType | null>(null)
+
   return (
     <main>
       <TitleBar suject="my" complement="orders" bar="right" />
-      <div className="w-full bg-[#D1D1D1] h-[1px] mt-[13px] " />
-      <div className="border-b border-[#D1D1D1] py-[25px] ">
-        <div className="flex gap-x-[23px] ">
-          <img src={imageUlistration} alt="" width={'114px'} height={'131px'} />
-          <div className="w-full">
-            <p className="md:text-[22px] font-medium mb-[17px] ">
-              Sérum éclat à la vitamine C
-            </p>
-            <div className="md:flex justify-between items-center ">
-              <div className="flex items-center gap-x-[29px] ">
-                <p className="md:text-[24px] font-light">12 500 FCFA</p>
-                <p className="hidden md:block md:text-[20px]">Quantité : 1</p>
-                <p className="md:text-[20px] md:hidden ">Quantité : 1</p>
-                <button className=" hidden md:block h-[50px] w-[100px] border border-[#DFDFDF] ">
-                  30 ml
-                </button>
+      <div className="w-full bg-[#D1D1D1] h-[1px] mt-[13px]" />
+
+      {isLoading ? (
+        <p className="py-10 text-center text-[#8d817a]">
+          Chargement de vos commandes...
+        </p>
+      ) : data.length === 0 ? (
+        <p className="py-10 text-center text-[#8d817a]">
+          Vous n’avez aucune commande pour le moment.
+        </p>
+      ) : (
+        <div className="space-y-4">
+          {data.map((order) => (
+            <article
+              key={order.id}
+              className="border-b border-[#D1D1D1] py-[25px]"
+            >
+              <div className="flex flex-col justify-between gap-4 md:flex-row md:items-start">
+                <div>
+                  <p className="mb-2 text-sm text-[#989898]">
+                    Commande {order.id}
+                  </p>
+                  <p className="md:text-[22px] font-medium">
+                    {order.items.map((item) => item.productName).join(', ')}
+                  </p>
+                  <p className="mt-3 md:text-[24px] font-light">
+                    {order.amount.toLocaleString('fr-FR')} FCFA
+                  </p>
+                  <p className="mt-2 text-[#989898]">
+                    Commandée le :{' '}
+                    {order.created_at
+                      ? formatDate(order.created_at)
+                      : formatDate(undefined)}
+                  </p>
+                </div>
+
+                <div className="md:text-right">
+                  <p
+                    className={`inline-flex rounded-full px-3 py-1 text-sm ${
+                      order.status === 'Livrée'
+                        ? 'bg-[#edf4eb] text-[#5b7655]'
+                        : order.status === 'Annulée'
+                          ? 'bg-[#fbefed] text-[#ad625a]'
+                          : 'bg-[#edf1f8] text-[#637998]'
+                    }`}
+                  >
+                    {order.status}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setSelectedOrder(
+                        selectedOrder?.id === order.id ? null : order,
+                      )
+                    }
+                    className="mt-3 block h-[50px] w-full border border-[#BABABA] rounded-md md:w-[178px]"
+                  >
+                    {selectedOrder?.id === order.id
+                      ? 'Masquer les détails'
+                      : 'Voir les détails'}
+                  </button>
+                </div>
               </div>
 
-              <div className="flex items-center gap-[10px] ">
-                <span className="indicator-item status status-success"></span>
-                <p>En préparation</p>
-              </div>
-
-              <div className="hidden md:block border border-[#BABABA] w-[178px] p-2 rounded-md text-center  ">
-                Suivre ma commande
-              </div>
-            </div>
-            <div>
-              <p className=" md:text-[18px] ">
-                Commandée le :{' '}
-                <span className="text-[#989898]">25 mai 2024</span>
-              </p>
-            </div>
-          </div>
+              {selectedOrder?.id === order.id && (
+                <div className="mt-5 grid gap-4 rounded-xl bg-[#faf8f6] p-4 sm:grid-cols-2">
+                  <div>
+                    <p className="text-xs text-[#8d817a]">Livraison</p>
+                    <p className="mt-1 font-medium">{order.customer}</p>
+                    <p className="mt-1 text-sm text-[#71655e]">{order.phone}</p>
+                    <p className="mt-2 text-sm text-[#71655e]">
+                      {order.address}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-[#8d817a]">Paiement</p>
+                    <p className="mt-1 text-sm text-[#71655e]">
+                      {order.paymentMethod || 'À la livraison'}
+                    </p>
+                    <p className="mt-3 text-xs text-[#8d817a]">Articles</p>
+                    <div className="mt-1 space-y-1">
+                      {order.items.map((item) => (
+                        <p
+                          key={item.productId}
+                          className="text-sm text-[#71655e]"
+                        >
+                          {item.productName} — Quantité : {item.quantity}
+                        </p>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </article>
+          ))}
         </div>
-      </div>
+      )}
     </main>
   )
 }
+
+export default OrdersScreen

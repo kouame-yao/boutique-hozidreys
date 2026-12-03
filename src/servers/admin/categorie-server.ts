@@ -1,3 +1,4 @@
+import { authMiddleware } from '#/middlewares/auth-middleware'
 import { validatorSchema } from '#/middlewares/validator'
 import type { categoryType } from '#/schema'
 import { categorySchema } from '#/schema'
@@ -10,10 +11,11 @@ import {
 import { createServerFn } from '@tanstack/react-start'
 
 const createCategorieFn = createServerFn({ method: 'POST' })
+  .middleware([authMiddleware])
   .validator((data: categoryType) => validatorSchema(categorySchema, data))
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     try {
-      await createCategorie({ author: 'id-author', ...data })
+      await createCategorie({ author: context.session, ...data })
     } catch (error) {
       console.log(`Erreur detecter : ${error}`)
       throw error

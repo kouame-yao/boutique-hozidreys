@@ -1,6 +1,7 @@
 import contactImage from '#/asset/contact_img.png'
 import SubscriptionNow from '#/components/SubscriptionNow'
 import TitleBar from '#/components/TitleBar'
+
 function ContactScrenn() {
   return (
     <div>

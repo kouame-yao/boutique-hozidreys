@@ -22,10 +22,10 @@ export const categoryFormSchema = z
     created_at: z.date().optional(),
     updated_at: z.date().optional(),
   })
-  .refine(
-    ({ type }) => type.some(({ value }) => value.trim().length > 0),
-    { path: ['type'], message: 'Ajoutez au moins un type' },
-  )
+  .refine(({ type }) => type.some(({ value }) => value.trim().length > 0), {
+    path: ['type'],
+    message: 'Ajoutez au moins un type',
+  })
   .transform(({ type, ...category }) => ({
     ...category,
     type: type
@@ -85,3 +85,43 @@ export const stockMouvementSchema = z
   })
 
 export type stockMouvementType = z.infer<typeof stockMouvementSchema>
+
+export const commandeSchema = z.object({
+  id: z.string().optional(),
+  author: z.string().optional(),
+  customer: z.string(),
+  amount: z.number(),
+  status: z.enum([
+    'Nouvelle',
+    'En préparation',
+    'En livraison',
+    'Livrée',
+    'Annulée',
+  ]),
+  items: z.array(
+    z.object({
+      productId: z.string(),
+      productName: z.string(),
+      quantity: z.number(),
+    }),
+  ),
+  phone: z.string(),
+  address: z.string(),
+  paymentMethod: z.string().optional(),
+  trackingNumber: z.string().optional(),
+  created_at: z.date().optional(),
+  updated_at: z.date().optional(),
+})
+
+export type commandeType = z.infer<typeof commandeSchema>
+
+export type UserCurrentType = {
+  id: string
+  name: string
+  email: string | null
+  role: 'USER' | 'ADMIN'
+  tel?: string
+  adresseLivraison?: string
+  created_At: Date
+  update_At?: Date
+}

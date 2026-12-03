@@ -1,3 +1,4 @@
+import { authMiddleware } from '#/middlewares/auth-middleware'
 import { validatorSchema } from '#/middlewares/validator'
 import type { stockMouvementType } from '#/schema'
 import { stockMouvementSchema } from '#/schema'
@@ -11,12 +12,13 @@ import { Logger } from '#/utils/initialiseLogger'
 import { createServerFn } from '@tanstack/react-start'
 
 const createStockFn = createServerFn({ method: 'POST' })
+  .middleware([authMiddleware])
   .validator((data: stockMouvementType) =>
     validatorSchema(stockMouvementSchema, data),
   )
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     try {
-      const addDoc = await createStock({ author: 'bien', ...data })
+      const addDoc = await createStock({ author: context.session, ...data })
       Logger.info(addDoc.id)
     } catch (error) {
       console.log(`Erreur detecter : ${error}`)

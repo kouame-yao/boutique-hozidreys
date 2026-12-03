@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AdminRouteImport } from './routes/_admin'
 import { Route as AppRouteImport } from './routes/_app'
+import { Route as ExoRouteImport } from './routes/exo'
 import { Route as AdminPannelRouteImport } from './routes/_admin/pannel'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppAboutRouteImport } from './routes/_app/about'
@@ -29,6 +30,11 @@ const AdminRoute = AdminRouteImport.update({
 } as any)
 const AppRoute = AppRouteImport.update({
   id: '/_app',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ExoRoute = ExoRouteImport.update({
+  id: '/exo',
+  path: '/exo',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminPannelRoute = AdminPannelRouteImport.update({
@@ -89,6 +95,7 @@ const AppProductProducttIdRoute = AppProductProducttIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
+  '/exo': typeof ExoRoute
   '/pannel': typeof AdminPannelRoute
   '/about': typeof AppAboutRoute
   '/cart': typeof AppCartRoute
@@ -102,6 +109,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof AppIndexRoute
+  '/exo': typeof ExoRoute
   '/pannel': typeof AdminPannelRoute
   '/about': typeof AppAboutRoute
   '/cart': typeof AppCartRoute
@@ -117,6 +125,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_admin': typeof AdminRouteWithChildren
   '/_app': typeof AppRouteWithChildren
+  '/exo': typeof ExoRoute
   '/_admin/pannel': typeof AdminPannelRoute
   '/_app/about': typeof AppAboutRoute
   '/_app/cart': typeof AppCartRoute
@@ -133,6 +142,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/exo'
     | '/pannel'
     | '/about'
     | '/cart'
@@ -146,6 +156,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/exo'
     | '/pannel'
     | '/about'
     | '/cart'
@@ -160,6 +171,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/_admin'
     | '/_app'
+    | '/exo'
     | '/_admin/pannel'
     | '/_app/about'
     | '/_app/cart'
@@ -176,6 +188,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   AdminRoute: typeof AdminRouteWithChildren
   AppRoute: typeof AppRouteWithChildren
+  ExoRoute: typeof ExoRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -192,6 +205,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/exo': {
+      id: '/exo'
+      path: '/exo'
+      fullPath: '/exo'
+      preLoaderRoute: typeof ExoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_admin/pannel': {
@@ -315,6 +335,7 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   AdminRoute: AdminRouteWithChildren,
   AppRoute: AppRouteWithChildren,
+  ExoRoute: ExoRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

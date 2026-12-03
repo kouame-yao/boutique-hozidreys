@@ -2,7 +2,8 @@ import FormField from '#/components/FormField'
 import Loader from '#/components/Loader'
 import { useAllProd } from '#/hook/admin-query-hook/product'
 import { useAddStock, useAllStock } from '#/hook/admin-query-hook/stock'
-import { stockMouvementSchema, type stockMouvementType } from '#/schema'
+import { stockMouvementSchema  } from '#/schema'
+import type {stockMouvementType} from '#/schema';
 import { formatDate } from '#/utils/FormatDate'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { ArrowDownToLine, ArrowUpFromLine, Package, Trash2 } from 'lucide-react'
@@ -23,7 +24,7 @@ export default function Inventory() {
   const dataStockQuery = allStockQuery.data ?? []
 
   const addStockForm = useForm({ resolver: zodResolver(stockMouvementSchema) })
-  let errors = addStockForm.formState.errors
+  const errors = addStockForm.formState.errors
   const watchProductId = addStockForm.watch('productId')
   addStockForm.setValue(
     'productName',

@@ -3,7 +3,8 @@ import Loader from '#/components/Loader'
 import { useAllCat } from '#/hook/admin-query-hook/categorie'
 import { useAddProd } from '#/hook/admin-query-hook/product'
 import type { AdminPage } from '#/hook/current-page-admin'
-import { productSchema, type productType } from '#/schema'
+import { productSchema  } from '#/schema'
+import type {productType} from '#/schema';
 import { zodResolver } from '@hookform/resolvers/zod'
 import { ArrowLeft, ImagePlus, X } from 'lucide-react'
 import React, { useState } from 'react'
@@ -38,7 +39,7 @@ export default function NewProduct({
   const allCategorieQuery = useAllCat()
   const dataCategorieQuery = allCategorieQuery.data ?? []
 
-  let errors = addProductForm.formState.errors
+  const errors = addProductForm.formState.errors
 
   const onSubmitAddProduct = async (data: productType) => {
     try {
@@ -80,7 +81,7 @@ export default function NewProduct({
   const removeFile = (indexToRemove: number) => {
     setPhotos((prev) => {
       const removed = prev[indexToRemove]
-      if (removed) URL.revokeObjectURL(removed.preview)
+      URL.revokeObjectURL(removed.preview)
       return prev.filter((_, index) => index !== indexToRemove)
     })
   }

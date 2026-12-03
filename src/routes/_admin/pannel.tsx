@@ -8,7 +8,7 @@ type ProductSearch = {
 export const Route = createFileRoute('/_admin/pannel')({
   validateSearch: (search: Record<string, unknown>): ProductSearch => {
     return {
-      admin: search.admin as string,
+      admin: typeof search.admin === 'string' ? search.admin : '',
     }
   },
   component: Pannel,

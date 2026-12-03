@@ -1,10 +1,12 @@
 import FormField from '#/components/FormField'
 import Loader from '#/components/Loader'
 import { useAllCat } from '#/hook/admin-query-hook/categorie'
-import { productSchema, type productType } from '#/schema'
+import { productSchema  } from '#/schema'
+import type {productType} from '#/schema';
 import { zodResolver } from '@hookform/resolvers/zod'
 import { ImagePlus, Pencil, X } from 'lucide-react'
-import React, { useEffect, useState, type ReactNode } from 'react'
+import React, { useEffect, useState  } from 'react'
+import type {ReactNode} from 'react';
 import { useForm } from 'react-hook-form'
 import { uploadImage } from './NewProduct'
 
@@ -45,10 +47,10 @@ export function ProductDetails({
         </div>
       </div>
       <p className="text-xs font-semibold tracking-widest text-[#a87968]">
-        {productItems?.sku}
+        {productItems.sku}
       </p>
       <h2 className="mt-1 text-xl font-semibold text-[#302724]">
-        {productItems?.name}
+        {productItems.name}
       </h2>
       <p className="mt-1 text-sm text-[#8d817a]">
         {
@@ -57,26 +59,26 @@ export function ProductDetails({
         }
       </p>
       <p className="mt-5 text-sm leading-6 text-[#625650]">
-        {productItems?.description}
+        {productItems.description}
       </p>
       <div className="mt-5 grid gap-3 sm:grid-cols-2">
         <DetailMetric
           label="Prix de vente"
-          value={`${productItems?.price} FCFA`}
+          value={`${productItems.price} FCFA`}
         />
         <DetailMetric
           label="Prix promotionnel"
           value={
-            productItems?.promotionalPrice === 0
+            productItems.promotionalPrice === 0
               ? 'Aucune promotion'
-              : `${productItems?.promotionalPrice} FCFA`
+              : `${productItems.promotionalPrice} FCFA`
           }
         />
         <DetailMetric
           label="Stock actuel"
-          value={`${productItems?.stock} unités`}
+          value={`${productItems.stock} unités`}
         />
-        <DetailMetric label="Unités vendues" value={`${productItems?.sold}`} />
+        <DetailMetric label="Unités vendues" value={`${productItems.sold}`} />
       </div>
       <div className="mt-6 flex justify-end gap-3 border-t border-[#f3efeb] pt-5">
         <button
@@ -137,27 +139,23 @@ export function ProductEditor({
   const errors = editProductForm.formState.errors
 
   const onsubmitUpdate = async (data: Partial<productType>) => {
-    try {
-      const images = await Promise.all(
-        photos.map(async ({ file, preview }) => {
-          if (!file) {
-            return preview
-          }
-
-          const result = await uploadImage(file)
-          return result.secure_url
-        }),
-      )
-
-      onUpdateProduct({ id: productItems.id, ...data, images })
-      photos.forEach(({ preview, file }) => {
-        if (file) {
-          URL.revokeObjectURL(preview)
+    const images = await Promise.all(
+      photos.map(async ({ file, preview }) => {
+        if (!file) {
+          return preview
         }
-      })
-    } catch (error) {
-      throw error
-    }
+
+        const result = await uploadImage(file)
+        return result.secure_url
+      }),
+    )
+
+    onUpdateProduct({ id: productItems.id, ...data, images })
+    photos.forEach(({ preview, file }) => {
+      if (file) {
+        URL.revokeObjectURL(preview)
+      }
+    })
   }
 
   const onsubmitPhotos = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -175,7 +173,7 @@ export function ProductEditor({
   const removeFile = (indexToRemove: number) => {
     setPhotos((prev) => {
       const removed = prev[indexToRemove]
-      if (removed?.file) {
+      if (removed.file) {
         URL.revokeObjectURL(removed.preview)
       }
 

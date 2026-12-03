@@ -7,6 +7,7 @@ import TitleBar from '#/components/TitleBar'
 import { useAllProd } from '#/hook/admin-query-hook/product'
 import type { productType } from '#/schema'
 import { SuperscriptIcon } from 'lucide-react'
+
 function HomeScrenn() {
   const allProduct = useAllProd()
   const productData = allProduct.data ?? []

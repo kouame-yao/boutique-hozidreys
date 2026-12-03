@@ -3,8 +3,11 @@ import TitleBar from '#/components/TitleBar'
 import { useAllProd } from '#/hook/admin-query-hook/product'
 import type { productType } from '#/schema'
 import { allProductFn } from '#/servers/admin/product-server'
+import { useStoreCart } from '#/store/productStore'
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { StarIcon } from 'lucide-react'
+import { toast } from 'sonner'
+
 export const Route = createFileRoute('/_app/product/$producttId')({
   component: RouteComponent,
   loader: async ({ params }) => {
@@ -30,7 +33,6 @@ function RouteComponent() {
         <DetailProduct productDetail={data} />
       </div>
 
-      {/* <DescriptionAvis /> */}
       {productData.length !== 0 && <RelateProduct product={productData} />}
     </main>
   )
@@ -63,6 +65,12 @@ const DetailProduct = ({
 }: {
   productDetail: productType | undefined
 }) => {
+  const { addProdCart } = useStoreCart()
+  const price =
+    productDetail?.promotionalPrice && productDetail.promotionalPrice > 0
+      ? productDetail.promotionalPrice
+      : productDetail?.price
+
   return (
     <div>
       <div className="flex flex-col">
@@ -76,15 +84,27 @@ const DetailProduct = ({
           <span className="md:text-[16px] ">(122)</span>
         </div>
         <p className="md:text-[32px] font-medium mb-[27px]">
-          {productDetail?.price} FCFA
+          {price} FCFA
         </p>
         <p className="md:text-[16px] mb-[43px] w-full">
           {productDetail?.description === ''
             ? 'Aucune description pour ce produit'
             : productDetail?.description}
         </p>
-        <button className="bg-black md:w-[204px] h-[59px] text-white font-semibold mb-[38px] ">
-          AJOUTER AU PANIER
+        <button
+          type="button"
+          disabled={!productDetail?.id || productDetail.stock === 0}
+          onClick={() => {
+            if (!productDetail?.id) return
+            addProdCart({
+              productId: productDetail.id,
+              productName: productDetail.name,
+            })
+            toast.success('Produit ajouté au panier')
+          }}
+          className="bg-black md:w-[204px] h-[59px] text-white font-semibold mb-[38px] disabled:opacity-50"
+        >
+          {productDetail?.stock === 0 ? 'INDISPONIBLE' : 'AJOUTER AU PANIER'}
         </button>
         <div className="w-full max-w-[500px] h-[1px] bg-[#ADADAD] mb-[19px] " />
         <div>
@@ -99,27 +119,6 @@ const DetailProduct = ({
   )
 }
 
-const DescriptionAvis = () => {
-  return (
-    <div>
-      <div>
-        <button className="w-1/2 md:w-[171px] h-[70px] border border-[#D0D0D0] md:text-[16px] text-[#393939] ">
-          Description
-        </button>
-        <button className="w-1/2 md:w-[171px] h-[70px] border border-[#D0D0D0] md:text-[16px] text-[#898989] ">
-          Reviews (122)
-        </button>
-      </div>
-      <div className="md:w-[900px] md:text-[16px] text-[#555555]  p-4 border border-[#898989] justify-center  ">
-        Ce sérum à la vitamine C s'intègre facilement à votre routine de soins.
-        Appliquez quelques gouttes sur une peau propre, puis poursuivez avec
-        votre soin hydratant habituel. Consultez la liste des ingrédients sur
-        l'emballage et adaptez l'utilisation à votre peau. En cas de doute,
-        demandez conseil à un professionnel de santé.
-      </div>
-    </div>
-  )
-}
 const RelateProduct = ({ product }: { product: productType[] }) => {
   return (
     <main className="grid justify-center items-center place-items-center mt-[175px] ">

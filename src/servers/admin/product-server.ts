@@ -1,3 +1,4 @@
+import { authMiddleware } from '#/middlewares/auth-middleware'
 import { validatorSchema } from '#/middlewares/validator'
 import type { productType } from '#/schema'
 import { productSchema } from '#/schema'
@@ -11,10 +12,11 @@ import { Logger } from '#/utils/initialiseLogger'
 import { createServerFn } from '@tanstack/react-start'
 
 const createProductFn = createServerFn({ method: 'POST' })
+  .middleware([authMiddleware])
   .validator((data: productType) => validatorSchema(productSchema, data))
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     try {
-      const addDoc = await createProduct({ ...data, author: 'bien' })
+      const addDoc = await createProduct({ ...data, author: context.session })
       Logger.info(addDoc.id)
     } catch (error) {
       console.log(`Erreur detecter : ${error}`)

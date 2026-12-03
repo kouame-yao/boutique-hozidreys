@@ -1,15 +1,33 @@
 import Footer from '#/components/Footer'
 import NavBar from '#/components/NavBar'
-import { Link, Outlet } from '@tanstack/react-router'
-import { createFileRoute } from '@tanstack/react-router'
+import { useAuth } from '#/hook/auth'
+import { Link, Outlet, createFileRoute } from '@tanstack/react-router'
 import { useState } from 'react'
 
 export const Route = createFileRoute('/_app')({
+  pendingComponent: () => (
+    <div className="min-h-screen grid place-items-center">
+      Chargement de votre session…
+    </div>
+  ),
+  pendingMs: 5,
+  pendingMinMs: 5,
+
   component: RouteComponent,
 })
 
 function RouteComponent() {
   const [openMenuMobile, setMenuMobile] = useState(false)
+  // const { user, isloading } = useAuth()
+
+  // if (user && isloading) {
+  //   return (
+  //     <div className=" flex justify-center h-screen items-center mx-auto w-screen">
+  //       <div className="loading loading-xl loading-spinner" />
+  //     </div>
+  //   )
+  // }
+
   return (
     <main className="relative">
       {openMenuMobile && <MenuMobile setOpenMenuMobil={setMenuMobile} />}

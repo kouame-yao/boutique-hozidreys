@@ -7,7 +7,8 @@ import {
   useDeleteCat,
   useUpdateCat,
 } from '#/hook/admin-query-hook/categorie'
-import { categoryFormSchema, categorySchema, type categoryType } from '#/schema'
+import { categoryFormSchema  } from '#/schema'
+import type {categoryType} from '#/schema';
 import { zodResolver } from '@hookform/resolvers/zod'
 import {
   Eye,
@@ -23,6 +24,7 @@ import { useFieldArray, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import type { z } from 'zod'
 import { AdminPageHeader } from './AdminShared'
+
 export default function Categorie() {
   const [showModale, setShowMoadale] = useState(false)
   const [showDetails, setShowDetails] = useState(false)
@@ -329,7 +331,7 @@ function ModaleEditCategorie({
       id: category?.id,
       name: category?.name ?? '',
       description: category?.description ?? '',
-      type: category?.type?.map((value) => ({ value })) ?? [{ value: '' }],
+      type: category?.type.map((value) => ({ value })) ?? [{ value: '' }],
       productCount: category?.productCount,
       created_at: category?.created_at,
       updated_at: category?.updated_at,
@@ -512,7 +514,7 @@ function CategoryDetailsModal({
               Types
             </p>
             <div className="mt-2 flex flex-wrap gap-2">
-              {category.type?.length ? (
+              {category.type.length ? (
                 category.type.map((type) => (
                   <span
                     key={type}

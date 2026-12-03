@@ -1,6 +1,7 @@
 import TitleBar from '#/components/TitleBar'
 import imageUlustra from '#/asset/about_img.png'
 import SubscriptionNow from '#/components/SubscriptionNow'
+
 function AboutScrenn() {
   return (
     <div>

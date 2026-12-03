@@ -1,14 +1,39 @@
 import { initializeApp } from 'firebase/app'
+import { getAuth } from 'firebase/auth'
 import { getFirestore } from 'firebase/firestore'
 
+const requiredEnv = (name: string, value: string | undefined) => {
+  if (!value) {
+    throw new Error(`Missing required environment variable: ${name}`)
+  }
+
+  return value
+}
+
 const firebaseConfig = {
-  apiKey: 'AIzaSyB-ZtV8NdySeymOJp35S495zEMvwLN_lI8',
-  authDomain: 'hozidreys.firebaseapp.com',
-  projectId: 'hozidreys',
-  storageBucket: 'hozidreys.firebasestorage.app',
-  messagingSenderId: '526498218427',
-  appId: '1:526498218427:web:e1281e89803784952e449e',
+  apiKey: requiredEnv(
+    'VITE_FIREBASE_API_KEY',
+    import.meta.env.VITE_FIREBASE_API_KEY,
+  ),
+  authDomain: requiredEnv(
+    'VITE_FIREBASE_AUTH_DOMAIN',
+    import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+  ),
+  projectId: requiredEnv(
+    'VITE_FIREBASE_PROJECT_ID',
+    import.meta.env.VITE_FIREBASE_PROJECT_ID,
+  ),
+  storageBucket: requiredEnv(
+    'VITE_FIREBASE_STORAGE_BUCKET',
+    import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
+  ),
+  messagingSenderId: requiredEnv(
+    'VITE_FIREBASE_MESSAGING_SENDER_ID',
+    import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+  ),
+  appId: requiredEnv('VITE_FIREBASE_APP_ID', import.meta.env.VITE_FIREBASE_APP_ID),
 }
 
 const app = initializeApp(firebaseConfig)
 export const db = getFirestore(app)
+export const auth = getAuth()

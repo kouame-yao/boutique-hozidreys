@@ -1,25 +1,26 @@
 import logo from '#/asset/hozidreys-cosmetique.svg'
-import { useEffect, useState } from 'react'
-import SearchIcon from './icons/SearchIcon'
-import ProfilIcon from './icons/ProfilIcon'
-import ShoopingIcon from './icons/ShoopingIcon'
-import MenuIcon from './icons/MenuIcon'
+import { useAuth } from '#/hook/auth'
+import { useStoreCart } from '#/store/productStore'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { UserCheck2Icon } from 'lucide-react'
-
+import { UserCheck } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import MenuIcon from './icons/MenuIcon'
+import ProfilIcon from './icons/ProfilIcon'
+import SearchIcon from './icons/SearchIcon'
+import ShoopingIcon from './icons/ShoopingIcon'
 export default function NavBar({
   setOpenMenuMobil,
 }: {
   setOpenMenuMobil: (value: boolean) => void
 }) {
+  const { cart } = useStoreCart()
   const navigate = useNavigate()
   const [showOpen, setShowOpen] = useState(false)
-  let authenticated = true
   useEffect(() => {
     const closeModalProfil = (event: MouseEvent) => {
       if (!showOpen) return
-      const div = document.getElementById('modal-profil') as HTMLDivElement
-      if (div && !div.contains(event.target as Node)) {
+      const div = document.getElementById('modal-profil')
+      if (!div || !div.contains(event.target as Node)) {
         setShowOpen(false)
       }
     }
@@ -28,6 +29,17 @@ export default function NavBar({
       document.removeEventListener('click', closeModalProfil)
     }
   }, [showOpen])
+
+  const { user, isloading } = useAuth()
+  console.log(user)
+
+  if (isloading) {
+    return (
+      <div className="fixed inset-0 z-10 flex h-screen w-screen items-center justify-center bg-white text-center">
+        <div>Chargement...</div>
+      </div>
+    )
+  }
   const isMobile = () => window.matchMedia('(max-width:767px)').matches
 
   return (
@@ -56,30 +68,21 @@ export default function NavBar({
             <button
               className="cursor-pointer"
               onClick={() => {
-                if (!isMobile()) setShowOpen(!showOpen)
-                if (!authenticated && isMobile()) {
-                  navigate({ to: '/login' })
-                }
-                if (authenticated && isMobile()) {
-                  navigate({ to: '/profil' })
-                }
+                if (!user) navigate({ to: '/login' })
+                if (user) navigate({ to: '/profil' })
               }}
               type="button"
             >
-              {authenticated ? (
-                <UserCheck2Icon strokeWidth={'1.5px'} />
-              ) : (
-                <ProfilIcon />
-              )}
+              {user ? <UserCheck /> : <ProfilIcon />}
             </button>
 
             <div className="relative">
               <Link to="/cart">
                 <ShoopingIcon />
               </Link>
-              {authenticated && (
+              {cart.length > 0 && (
                 <div className="w-4 h-4 bg-black rounded-full absolute -bottom-2 -right-2 text-white flex justify-center items-center md:text-[13px] ">
-                  2
+                  {cart.reduce((count, item) => count + item.quantity, 0)}
                 </div>
               )}
             </div>
@@ -90,38 +93,6 @@ export default function NavBar({
         </div>
       </section>
       <div className="border-t border-[#ADADAD] relative "></div>
-
-      {showOpen && (
-        <div
-          id="modal-profil"
-          onClick={() => {
-            const timeOut = setTimeout(() => {
-              setShowOpen(false)
-            }, 200)
-            return () => clearTimeout(timeOut)
-          }}
-          className="absolute  right-41 w-[218px] grid items-center bg-[#F8F8F8] shadow-md "
-        >
-          <div className="grid justify-start items-start place-items-start w-full">
-            <Link
-              to={authenticated ? '/profil' : '/login'}
-              className="p-2 w-[218px] "
-            >
-              {authenticated ? 'Mon profil' : 'Connexion'}
-            </Link>
-            {authenticated && (
-              <div className="grid ">
-                <Link to="/orders" className="p-2 cursor-pointer w-[218px] ">
-                  Mes commandes
-                </Link>
-                <button className="p-2 cursor-pointer w-[218px] text-start">
-                  Déconnexion
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
     </nav>
   )
 }

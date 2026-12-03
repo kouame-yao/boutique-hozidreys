@@ -2,19 +2,20 @@ import { createFileRoute, Outlet, useNavigate } from '@tanstack/react-router'
 import { useEffect } from 'react'
 
 export const Route = createFileRoute('/_admin')({
+  validateSearch: (search: Record<string, unknown>) => ({
+    admin: typeof search.admin === 'string' ? search.admin : '',
+  }),
   component: RouteComponent,
 })
 
 function RouteComponent() {
-  const { admin } = Route.useSearch() as { admin: string }
+  const { admin } = Route.useSearch()
   const navigate = useNavigate()
-  let authenticated = true
 
   useEffect(() => {
-    if (!authenticated) return
-    if (!admin || admin === '') navigate({ to: '/' })
+    if (!admin) void navigate({ to: '/' })
   }, [admin, navigate])
-  if (!authenticated) {
+  if (!admin) {
     return <>chargement...</>
   }
   return (

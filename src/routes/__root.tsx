@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 import { Toaster } from 'sonner'
+import { useState } from 'react'
 import appCss from '../styles.css?url'
 
 export const Route = createRootRoute({
@@ -30,7 +31,7 @@ export const Route = createRootRoute({
 })
 
 function RootDocument({ children }: { children: React.ReactNode }) {
-  const queryClient = new QueryClient()
+  const [queryClient] = useState(() => new QueryClient())
   return (
     <html lang="fr" data-theme="light">
       <head>

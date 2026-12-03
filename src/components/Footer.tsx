@@ -1,5 +1,6 @@
 import logo from '#/asset/hozidreys-cosmetique.svg'
 import { Link } from '@tanstack/react-router'
+
 export default function Footer() {
   return (
     <footer className="mt-[156px] ">

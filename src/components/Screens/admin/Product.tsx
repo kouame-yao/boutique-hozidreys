@@ -56,13 +56,13 @@ export default function Product({
     })
   }, [dataProductQuery, fieldValue])
 
-  const onOpenDetail = (productItems: productType) => {
+  const onOpenDetail = (productItem: productType) => {
     setIsOpenDetail(true)
-    setProductItems(productItems)
+    setProductItems(productItem)
   }
-  const onOpenEdit = (productItems: productType) => {
+  const onOpenEdit = (productItem: productType) => {
     setIsOpentEdit(true)
-    setProductItems(productItems)
+    setProductItems(productItem)
   }
 
   const onsubmitUpdateProduct = (data: Partial<productType>) => {
@@ -224,11 +224,11 @@ function ProductRow({
       <td className="px-5 py-4">
         <div className="flex items-center gap-3">
           <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#f7f0eb] text-lg">
-            {product.images?.length === 0 ? (
+            {!product.images?.length ? (
               <>✨</>
             ) : (
               <img
-                src={product?.images?.[0]}
+                src={product.images[0]}
                 className="flex size-11 object-cover items-center justify-center rounded-xl"
                 alt=""
               />
