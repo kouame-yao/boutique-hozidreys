@@ -103,10 +103,23 @@ function DeliveryScreen({ product = [] }: { product?: productType[] }) {
 
   const subtotal = total?.({ cart, product }) ?? 0
   const deliveryFee = deliveryType === 'abidjan' ? 1500 : 3500
+  const hasStockIssue = cart.some((item) => {
+    const inventoryProduct = product.find(
+      (candidate) => candidate.id === item.productId,
+    )
+    const available = Math.max(0, Math.floor(inventoryProduct?.stock ?? 0))
+    return !inventoryProduct || item.quantity > available
+  })
 
   const submitOrder = async (values: DeliveryFormValues) => {
     if (cart.length === 0) {
       toast.error('Votre panier est vide')
+      return
+    }
+    if (hasStockIssue) {
+      toast.error(
+        'Une quantité dépasse le stock disponible. Modifiez votre panier.',
+      )
       return
     }
 
@@ -334,11 +347,19 @@ function DeliveryScreen({ product = [] }: { product?: productType[] }) {
         </div>
 
         <div className="text-center md:text-end mt-[48px]">
+          {hasStockIssue && (
+            <p
+              role="alert"
+              className="mb-4 text-left text-sm leading-6 text-red-700 md:text-right"
+            >
+              Une quantité dépasse le stock disponible. Modifiez votre panier.
+            </p>
+          )}
           <button
             type="submit"
             form="delivery-order-form"
-            disabled={submitting}
-            className="w-[262px] h-[58px] text-white bg-black disabled:opacity-60"
+            disabled={submitting || hasStockIssue || cart.length === 0}
+            className="w-[262px] h-[58px] text-white bg-black disabled:cursor-not-allowed disabled:opacity-60"
           >
             {submitting ? 'Confirmation...' : 'Confirmer la commande'}
           </button>

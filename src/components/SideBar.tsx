@@ -16,6 +16,7 @@ import {
   Tags,
   X,
   Warehouse,
+  Users,
 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useState } from 'react'
@@ -28,6 +29,7 @@ const navigationItems: {
 }[] = [
   { id: 'dashboard', label: 'Vue d’ensemble', icon: LayoutDashboard },
   { id: 'analytics', label: 'Analytique', icon: ChartNoAxesCombined },
+  { id: 'clients', label: 'Clients', icon: Users },
   { id: 'orders', label: 'Commandes', icon: ShoppingCart },
   { id: 'products', label: 'Produits', icon: Package },
   { id: 'inventory', label: 'Stock', icon: Warehouse },

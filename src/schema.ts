@@ -4,41 +4,18 @@ export const categorySchema = z.object({
   id: z.string().optional(),
   author: z.string().optional(),
   name: z.string().min(3).max(255),
-  type: z.array(z.string()).min(1, 'Ajoutez au moins un type'),
   productCount: z.number().optional(),
   description: z.string().optional(),
   created_at: z.date().default(() => new Date()),
   updated_at: z.date().optional(),
 })
 
-export const categoryFormSchema = z
-  .object({
-    id: z.string().optional(),
-    author: z.string().optional(),
-    name: z.string().min(3).max(255),
-    type: z.array(z.object({ value: z.string() })),
-    productCount: z.number().optional(),
-    description: z.string().optional(),
-    created_at: z.date().optional(),
-    updated_at: z.date().optional(),
-  })
-  .refine(({ type }) => type.some(({ value }) => value.trim().length > 0), {
-    path: ['type'],
-    message: 'Ajoutez au moins un type',
-  })
-  .transform(({ type, ...category }) => ({
-    ...category,
-    type: type
-      .map(({ value }) => value.trim())
-      .filter((value) => value.length > 0),
-    created_at: category.created_at ?? new Date(),
-  }))
-
 export type categoryType = z.infer<typeof categorySchema>
 
 export const productSchema = z.object({
   id: z.string().optional(),
   author: z.string().optional(),
+  archived: z.boolean().optional(),
   name: z.string(),
   sku: z.string(),
   category: z.string(),
@@ -120,8 +97,9 @@ export type UserCurrentType = {
   name: string
   email: string | null
   role: 'USER' | 'ADMIN'
+  isBanned?: boolean
   tel?: string
   adresseLivraison?: string
-  created_At: Date
+  created_At?: Date
   update_At?: Date
 }

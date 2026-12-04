@@ -4,12 +4,12 @@ import ProductImage, {
   validateProductImageFile,
 } from '#/components/ProductImage'
 import { useAllCat } from '#/hook/admin-query-hook/categorie'
-import { productSchema } from '#/schema'
 import type { productType } from '#/schema'
+import { productSchema } from '#/schema'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { ImagePlus, Pencil, X } from 'lucide-react'
-import React, { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import { uploadImage } from './NewProduct'
@@ -37,21 +37,23 @@ export function ProductDetails({
           </span>
         </div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {productItems.images?.length
-            ? productItems.images.map((img, index) => (
-                <div
-                  key={img}
-                  className="aspect-square overflow-hidden rounded-xl border border-[#eee8e2] bg-white"
-                >
-                  <ProductImage
-                    src={img}
-                    alt={`${productItems.name}, photo ${index + 1}`}
-                    width={480}
-                    className="h-full w-full object-contain p-2"
-                  />
-                </div>
-              ))
-            : <ImagePlaceholder />}
+          {productItems.images?.length ? (
+            productItems.images.map((img, index) => (
+              <div
+                key={img}
+                className="aspect-square overflow-hidden rounded-xl border border-[#eee8e2] bg-white"
+              >
+                <ProductImage
+                  src={img}
+                  alt={`${productItems.name}, photo ${index + 1}`}
+                  width={480}
+                  className="h-full w-full object-contain p-2"
+                />
+              </div>
+            ))
+          ) : (
+            <ImagePlaceholder />
+          )}
         </div>
       </div>
       <p className="text-xs font-semibold tracking-widest text-[#a87968]">
@@ -357,14 +359,17 @@ export function ProductEditor({
             <input
               {...editProductForm.register('price', { valueAsNumber: true })}
               type="number"
+              min={0}
               className={inputClass}
             />
           </FormField>
           <FormField
             label="Prix promotionnel"
+
             error={errors.promotionalPrice?.message}
           >
             <input
+              min={0}
               {...editProductForm.register('promotionalPrice', {
                 valueAsNumber: true,
               })}
@@ -378,6 +383,7 @@ export function ProductEditor({
             error={errors.lowStockThreshold?.message}
           >
             <input
+              min={0}
               type="number"
               {...editProductForm.register('lowStockThreshold', {
                 valueAsNumber: true,
@@ -414,10 +420,7 @@ export function ProductEditor({
             type="submit"
             className="rounded-xl cursor-pointer bg-[#302724] px-4 py-2.5 text-sm font-medium text-white"
           >
-            <Loader
-              isloading={isloading || isSubmitting}
-              title="Enregistrer"
-            />
+            <Loader isloading={isloading || isSubmitting} title="Enregistrer" />
           </button>
         </div>
       </form>

@@ -50,6 +50,13 @@ function LoginScreen() {
           onError: (error) => {
             console.log(error)
 
+            if (error instanceof Error && error.message === 'ACCOUNT_BANNED') {
+              toast.error(
+                'Ce compte est suspendu. Contactez l’administration pour plus d’informations.',
+              )
+              return
+            }
+
             const e = error as FirebaseError
             toast.error(e.message.replace('Firebase: ', ''))
           },

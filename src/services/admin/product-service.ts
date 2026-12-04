@@ -24,7 +24,10 @@ const createProduct = async (
     throw new ErrorServer('Id manquant', 400)
   }
 
-  return await addDoc(collection(db, collections), data)
+  return await addDoc(collection(db, collections), {
+    ...data,
+    archived: false,
+  })
 }
 
 const allProduct = async (): Promise<productType[]> => {
@@ -49,6 +52,7 @@ const allProduct = async (): Promise<productType[]> => {
     table.push({
       ...data,
       id: docs.id,
+      archived: data.archived === true,
       stock: Number(newStock(docs.id)) ? Number(newStock(docs.id)) : 0,
       created_at:
         data.created_at instanceof Timestamp
@@ -69,36 +73,33 @@ const updateProduct = async (data: Partial<productType>) => {
     throw new ErrorServer('Identifiant manquant', 400)
   }
   const washingtonRef = doc(db, collections, data.id)
+  if (data.archived === true) {
+    const docSnap = await getDoc(washingtonRef)
+    if (!docSnap.exists()) {
+      throw new ErrorServer('Document inexistant', 400)
+    }
+
+    const stock = await getCurrentStock(data.id)
+    if (stock !== 0) {
+      throw new ErrorServer(
+        'Un produit ne peut être archivé que lorsque son stock est à zéro.',
+        400,
+      )
+    }
+  }
+
   const { promotionalPrice, ...productData } = data
-  const playsolder =
+  const updateData =
     Object.hasOwn(data, 'promotionalPrice') && promotionalPrice === undefined
       ? { ...productData, promotionalPrice: deleteField() }
       : data
-  return await updateDoc(washingtonRef, playsolder)
+  return await updateDoc(washingtonRef, updateData)
 }
 
 const deleteProduct = async (docId: string) => {
   if (!docId) {
     throw new ErrorServer('Identifiant manquant', 400)
   }
-  const querySnapshotStok = await getDocs(collection(db, collectionsStock))
-  const newStock = (productId: string) => {
-    return querySnapshotStok.docs
-      .filter((docS) => {
-        const data = docS.data() as stockMouvementType
-
-        return data.productId === productId
-      })
-      .reduce((total, stock) => {
-        const data = stock.data() as stockMouvementType
-        return total + (data.type === 'Ajout' ? data.quantity : -data.quantity)
-      }, 0)
-  }
-  const stock = newStock(docId)
-  if (stock !== 0)
-    throw new ErrorServer(
-      'Impossible de supprimer ce produits le stock est suppérieur à 0',
-    )
   const docRef = doc(db, collections, docId)
   const docSnap = await getDoc(docRef)
 
@@ -106,6 +107,31 @@ const deleteProduct = async (docId: string) => {
     throw new ErrorServer('Document inexistant', 400)
   }
 
+  if (docSnap.data().archived !== true) {
+    throw new ErrorServer(
+      'Le produit doit être archivé avant sa suppression définitive.',
+      400,
+    )
+  }
+
+  const stock = await getCurrentStock(docId)
+  if (stock !== 0) {
+    throw new ErrorServer(
+      'Un produit ne peut être supprimé que lorsque son stock est à zéro.',
+      400,
+    )
+  }
+
   return await deleteDoc(docRef)
 }
+
+const getCurrentStock = async (productId: string) => {
+  const querySnapshot = await getDocs(collection(db, collectionsStock))
+  return querySnapshot.docs.reduce((total, stockDoc) => {
+    const data = stockDoc.data() as stockMouvementType
+    if (data.productId !== productId) return total
+    return total + (data.type === 'Ajout' ? data.quantity : -data.quantity)
+  }, 0)
+}
+
 export { allProduct, createProduct, deleteProduct, updateProduct }

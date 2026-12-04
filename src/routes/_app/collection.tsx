@@ -1,12 +1,14 @@
 import CollectionScreen from '#/components/Screens/client/CollectionScrenn'
-import { allCaegorieFn } from '#/servers/admin/categorie-server'
-import { allProductFn } from '#/servers/admin/product-server'
+import {
+  publicAllCategorieFn,
+  publicAllProductFn,
+} from '#/servers/catalog-server'
 import { createFileRoute } from '@tanstack/react-router'
 
 export const Route = createFileRoute('/_app/collection')({
   loader: async () => {
-    const product = await allProductFn()
-    const category = await allCaegorieFn()
+    const product = await publicAllProductFn()
+    const category = await publicAllCategorieFn()
     return {
       product,
       category,

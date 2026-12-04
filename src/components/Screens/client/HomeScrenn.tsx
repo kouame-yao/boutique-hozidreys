@@ -4,12 +4,12 @@ import ExchangeIcon from '#/components/icons/ExchangeIcon'
 import QualityIcon from '#/components/icons/QualityIcon'
 import SubscriptionNow from '#/components/SubscriptionNow'
 import TitleBar from '#/components/TitleBar'
-import { useAllProd } from '#/hook/admin-query-hook/product'
+import { usePublicProd } from '#/hook/admin-query-hook/product'
 import type { productType } from '#/schema'
 import { SuperscriptIcon } from 'lucide-react'
 
 function HomeScrenn() {
-  const allProduct = useAllProd()
+  const allProduct = usePublicProd()
   const productData = allProduct.data ?? []
   return (
     <div>

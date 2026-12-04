@@ -10,7 +10,7 @@ export function generateJwt(sub: string) {
 
   return jwt.sign({ sub }, secret, {
     algorithm: 'HS256',
-    expiresIn: '1d',
+    expiresIn: '60m',
   })
 }
 
@@ -20,7 +20,6 @@ export function verifyJwt(token: string) {
   if (!secret) {
     throw new Error('JWT_SECRET manquant')
   }
-
   return jwt.verify(token, secret, {
     algorithms: ['HS256'],
   })

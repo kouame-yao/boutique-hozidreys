@@ -14,7 +14,7 @@ type newProductInCart = Omit<typeProd, 'quantity'>
 
 interface producStateProps {
   cart: typeProd[]
-  addProdCart: (value: newProductInCart) => void
+  addProdCart: (value: newProductInCart, maxQuantity?: number) => void
   updateProdCart: (productId: string, quantity: number) => void
   deleteProdCart: (id: string) => void
   clearCart: () => void
@@ -31,9 +31,16 @@ export const useStoreCart = create<producStateProps>()(
   persist(
     (set) => ({
       cart: [],
-      addProdCart: (value: newProductInCart) => {
+      addProdCart: (value: newProductInCart, maxQuantity?: number) => {
         set(({ cart }) => {
           const existe = cart.find((prod) => prod.productId === value.productId)
+          if (
+            maxQuantity !== undefined &&
+            (existe?.quantity ?? 0) >= maxQuantity
+          ) {
+            toast.error('La quantité maximale disponible est déjà dans votre panier.')
+            return { cart }
+          }
           if (existe) {
             toast.success('+1 QTe ajouter au parnier', {
               description: (

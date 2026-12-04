@@ -4,7 +4,11 @@ import ProductImage, {
   validateProductImageFile,
 } from '#/components/ProductImage'
 import { useAllCat } from '#/hook/admin-query-hook/categorie'
-import { useAddProd } from '#/hook/admin-query-hook/product'
+import {
+  useAddProd,
+  useAllAdminProd,
+  useUpdateProd,
+} from '#/hook/admin-query-hook/product'
 import type { AdminPage } from '#/hook/current-page-admin'
 import { productSchema } from '#/schema'
 import type { productType } from '#/schema'
@@ -36,7 +40,17 @@ export default function NewProduct({
     },
   })
   const addProductMutation = useAddProd()
+  const allProductsQuery = useAllAdminProd()
+  const updateProductMutation = useUpdateProd()
+  const setProductFormValue = addProductForm.setValue
+  const [selectedArchivedProductId, setSelectedArchivedProductId] = useState('')
 
+  useEffect(() => {
+    setProductFormValue('sku', generateProductSku())
+  }, [setProductFormValue])
+
+  const archivedProducts =
+    allProductsQuery.data?.filter((product) => product.archived) ?? []
   const [photos, setPhotos] = useState<{ file: File; preview: string }[]>([])
   const photosRef = useRef(photos)
 
@@ -71,15 +85,47 @@ export default function NewProduct({
         images,
         lowStockThreshold: Number(data.lowStockThreshold),
       })
-
       toast.success('Produit ajouté avec succès')
       photos.forEach(({ preview }) => URL.revokeObjectURL(preview))
       setPhotos([])
-      addProductForm.reset()
+      addProductForm.reset({
+        name: '',
+        sku: generateProductSku(),
+        category: '',
+        sold: 0,
+        price: 0,
+        promotionalPrice: 0,
+        lowStockThreshold: 5,
+        description: '',
+        ingredients: '',
+        usageInstructions: '',
+        images: [],
+      })
       setPageLayout('products')
     } catch (error) {
       console.error("Erreur lors de l'ajout du produit :", error)
       toast.error("Impossible d'ajouter le produit.", {
+        description:
+          error instanceof Error ? error.message : 'Erreur inconnue.',
+      })
+    }
+  }
+
+  const onRestoreArchivedProduct = async () => {
+    const archivedProduct = archivedProducts.find(
+      (product) => product.id === selectedArchivedProductId,
+    )
+    if (!archivedProduct?.id) return
+
+    try {
+      await updateProductMutation.mutateAsync({
+        id: archivedProduct.id,
+        archived: false,
+      })
+      toast.success(`${archivedProduct.name} réactivé.`)
+      setPageLayout('products')
+    } catch (error) {
+      toast.error('Impossible de réactiver le produit.', {
         description:
           error instanceof Error ? error.message : 'Erreur inconnue.',
       })
@@ -148,6 +194,45 @@ export default function NewProduct({
           </button>
         }
       />
+      {archivedProducts.length > 0 && (
+        <section className="space-y-4 rounded-2xl border border-[#e7ddd5] bg-[#faf8f6] p-5 sm:p-6">
+          <div>
+            <h2 className="font-semibold text-[#302724]">
+              Réutiliser un produit archivé
+            </h2>
+            <p className="mt-1 text-sm text-[#8d817a]">
+              Réactivez un produit existant pour éviter de le créer en double.
+            </p>
+          </div>
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <select
+              value={selectedArchivedProductId}
+              onChange={(event) =>
+                setSelectedArchivedProductId(event.target.value)
+              }
+              aria-label="Choisir un produit archivé à réactiver"
+              className={`${inputClass} sm:max-w-md`}
+            >
+              <option value="">Choisir un produit archivé</option>
+              {archivedProducts.map((product) => (
+                <option key={product.id} value={product.id}>
+                  {product.name} — {product.sku}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              disabled={
+                !selectedArchivedProductId || updateProductMutation.isPending
+              }
+              onClick={() => void onRestoreArchivedProduct()}
+              className="rounded-xl bg-[#302724] px-4 py-3 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Réactiver le produit
+            </button>
+          </div>
+        </section>
+      )}
       <div className="grid gap-5 xl:grid-cols-[1fr_320px]">
         <form
           onSubmit={addProductForm.handleSubmit(onSubmitAddProduct)}
@@ -164,9 +249,14 @@ export default function NewProduct({
             <FormField label="Référence (SKU)" error={errors.sku?.message}>
               <input
                 {...addProductForm.register('sku')}
-                placeholder="HOZ-CRE-006"
-                className={inputClass}
+                readOnly
+                aria-readonly="true"
+                placeholder="Génération automatique..."
+                className={`${inputClass} bg-[#faf8f6] text-[#8d817a]`}
               />
+              <p className="mt-1.5 text-xs text-[#8d817a]">
+                Référence générée automatiquement.
+              </p>
             </FormField>
             <FormField label="Catégorie" error={errors.category?.message}>
               <select
@@ -330,6 +420,9 @@ export default function NewProduct({
 
 const inputClass =
   'w-full rounded-xl border border-[#eee8e2] bg-white px-4 py-3 text-sm font-normal outline-none focus:border-[#c6a18f]'
+
+const generateProductSku = () =>
+  `HOZ-${crypto.randomUUID().replace(/-/g, '').slice(0, 10).toUpperCase()}`
 
 type CloudinaryUploadResult = {
   secure_url: string

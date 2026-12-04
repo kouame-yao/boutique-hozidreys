@@ -8,7 +8,7 @@ import {
   saveMissingDeliveryDetails,
   updateUserProfile,
 } from '#/services/login'
-import { clearSessionCookie } from '#/utils/sessions'
+import { clearSessionCookie, readSessionToken } from '#/utils/sessions'
 import { createServerFn } from '@tanstack/react-start'
 import { z } from 'zod'
 
@@ -57,12 +57,14 @@ const connectedUserFn = createServerFn()
   })
 
 const getUserFn = createServerFn()
-  .middleware([authMiddleware])
-  .handler(async ({ context }) => {
-    if (!context.session) return null
-    const user = (await getCurrentUser(
-      context.session,
-    )) as UserCurrentType | null
+  .handler(async () => {
+    const session = readSessionToken()
+    if (!session) return null
+    const user = (await getCurrentUser(session)) as UserCurrentType | null
+    if (user?.isBanned) {
+      clearSessionCookie()
+      return null
+    }
     return user ?? null
   })
 

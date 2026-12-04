@@ -22,7 +22,7 @@ export default function CardProduct({
   view?: keyof typeof gridColumns
   mobileTwoColumns?: boolean
 }) {
-  const { addProdCart } = useStoreCart()
+  const { addProdCart, cart } = useStoreCart()
   const [openingProduct, setOpeningProduct] = useState<string | null>(null)
   const isNavigating = useRouterState({
     select: (state) => state.isLoading,
@@ -56,6 +56,9 @@ export default function CardProduct({
           const productId = product.id
           const stock = product.stock ?? 0
           const isAvailable = stock > 0
+          const isAtStockLimit =
+            (cart.find((item) => item.productId === productId)?.quantity ?? 0) >=
+            stock
           const hasPromotion =
             (product.promotionalPrice ?? 0) > 0 &&
             (product.promotionalPrice ?? 0) < product.price
@@ -128,11 +131,6 @@ export default function CardProduct({
                     </p>
                   </div>
                   <span
-                    title={
-                      isAvailable
-                        ? `${stock} unité(s) en stock`
-                        : 'Rupture de stock'
-                    }
                     className={`flex shrink-0 items-center gap-1 text-[10px] uppercase tracking-wide sm:text-[11px] ${
                       isAvailable ? 'text-[#6b8060]' : 'text-[#ad625a]'
                     }`}
@@ -147,17 +145,22 @@ export default function CardProduct({
                 </div>
                 <button
                   type="button"
-                  disabled={!isAvailable}
-                  onClick={() =>
+                  disabled={!isAvailable || isAtStockLimit}
+                  onClick={() => {
+                    if (!isAvailable || isAtStockLimit) return
                     addProdCart({
                       productId,
                       productName: product.name,
-                    })
-                  }
+                    }, stock)
+                  }}
                   className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#302724] px-3 py-2.5 text-xs font-medium tracking-wide text-white transition hover:bg-[#51413a] disabled:cursor-not-allowed disabled:bg-[#d8d1cc]"
                 >
                   <Plus size={15} />
-                  Ajouter au panier
+                  {!isAvailable
+                    ? 'Indisponible'
+                    : isAtStockLimit
+                      ? 'Quantité maximale atteinte'
+                      : 'Ajouter au panier'}
                 </button>
               </div>
             </article>

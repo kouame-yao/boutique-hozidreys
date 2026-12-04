@@ -1,8 +1,9 @@
 import { auth, db } from '#/config/firebase'
 import type { UserCurrentType } from '#/schema'
-import { setSessionCookie } from '#/utils/sessions'
+import { clearSessionCookie, setSessionCookie } from '#/utils/sessions'
 import {
   createUserWithEmailAndPassword,
+  signOut,
   signInWithEmailAndPassword,
 } from 'firebase/auth'
 import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore'
@@ -20,6 +21,7 @@ const createUser = async (name: string, email: string, password: string) => {
     name: user.user.displayName ?? name,
     email: user.user.email,
     role: 'USER',
+    isBanned: false,
     created_At: new Date(),
   })
   return user
@@ -27,6 +29,11 @@ const createUser = async (name: string, email: string, password: string) => {
 
 const connectedUser = async (email: string, password: string) => {
   const user = await signInWithEmailAndPassword(auth, email, password)
+  if (await isUserBanned(user.user.uid)) {
+    await signOut(auth)
+    clearSessionCookie()
+    throw new Error('ACCOUNT_BANNED')
+  }
   setSessionCookie(user.user.uid)
   return user
 }
@@ -40,6 +47,11 @@ const getCurrentUser = async (userId: string) => {
   }
 
   return JSON.parse(JSON.stringify(docSnap.data()))
+}
+
+const isUserBanned = async (userId: string) => {
+  const docSnap = await getDoc(doc(db, collectionUser, userId))
+  return docSnap.exists() && docSnap.data().isBanned === true
 }
 
 const saveMissingDeliveryDetails = async (
@@ -94,6 +106,7 @@ export {
   connectedUser,
   createUser,
   getCurrentUser,
+  isUserBanned,
   saveMissingDeliveryDetails,
   updateUserProfile,
 }

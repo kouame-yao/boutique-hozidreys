@@ -5,9 +5,19 @@ import {
   deleteCategorieFn,
   updateCategorieFn,
 } from '#/servers/admin/categorie-server'
+import { publicAllCategorieFn } from '#/servers/catalog-server'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 const categorieKey = ['categorie-list'] as const
+const publicCategorieKey = ['public-categorie-list'] as const
+
+export const usePublicCat = () => {
+  return useQuery({
+    queryFn: publicAllCategorieFn,
+    queryKey: publicCategorieKey,
+    refetchOnWindowFocus: false,
+  })
+}
 
 export const useAddCat = () => {
   const queryClient = useQueryClient()

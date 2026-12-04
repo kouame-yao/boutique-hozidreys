@@ -1,6 +1,7 @@
 import Alerts from '#/components/Screens/admin/Alerts'
 import Analytics from '#/components/Screens/admin/Analytics'
 import Categorie from '#/components/Screens/admin/Categorie'
+import Clients from '#/components/Screens/admin/Clients'
 import Dashboad from '#/components/Screens/admin/Dashboad'
 import Inventory from '#/components/Screens/admin/Inventory'
 import NewProduct from '#/components/Screens/admin/NewProduct'
@@ -13,6 +14,7 @@ import { useMemo, useState } from 'react'
 export type AdminPage =
   | 'dashboard'
   | 'analytics'
+  | 'clients'
   | 'orders'
   | 'inventory'
   | 'alerts'
@@ -39,6 +41,8 @@ export function useCurrentPageAdmin() {
         switch (pageLayout) {
           case 'analytics':
             return <Analytics />
+          case 'clients':
+            return <Clients />
           case 'orders':
             return <Orders />
           case 'inventory':

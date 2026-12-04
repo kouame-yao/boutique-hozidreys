@@ -1,10 +1,10 @@
 import DeliveryScreen from '#/components/Screens/client/DeliveryScreen'
-import { allProductFn } from '#/servers/admin/product-server'
+import { publicAllProductFn } from '#/servers/catalog-server'
 import { createFileRoute } from '@tanstack/react-router'
 
 export const Route = createFileRoute('/_app/delivery')({
   loader: async () => {
-    const data = await allProductFn()
+    const data = await publicAllProductFn()
     return data
   },
   component: () => {

@@ -71,7 +71,9 @@ export default function Orders() {
       {
         onSuccess: () => {
           setSelectedOrder((current) =>
-            current?.id === order.id ? { ...current, status } : current,
+            current && current.id === order.id
+              ? { ...current, status }
+              : current,
           )
           toast.success(`Commande ${order.id} mise à jour`)
         },
@@ -255,7 +257,7 @@ export default function Orders() {
           isOpen
           title="Supprimer la commande"
           description={`Supprimer définitivement la commande ${orderToDelete.id} ?`}
-          warningMessage="Si la commande n’était pas annulée, ses articles seront remis en stock."
+          warningMessage="Les articles déjà déduits du stock seront remis en stock."
           onConfirm={() => {
             if (!orderToDelete.id) return
             deleteOrder.mutate(orderToDelete.id, {

@@ -1,4 +1,7 @@
-import { authMiddleware } from '#/middlewares/auth-middleware'
+import {
+  authMiddleware,
+  urlAuthMiddleware,
+} from '#/middlewares/auth-middleware'
 import { validatorSchema } from '#/middlewares/validator'
 import type { commandeType } from '#/schema'
 import { commandeSchema } from '#/schema'
@@ -24,17 +27,20 @@ const createOrderFn = createServerFn({ method: 'POST' })
     }
   })
 
-const allOrderFn = createServerFn({ method: 'GET' }).handler(async () => {
-  try {
-    const categorie = await allOrder()
-    return categorie
-  } catch (error) {
-    console.log(error)
-    throw error
-  }
-})
+const allOrderFn = createServerFn({ method: 'GET' })
+  .middleware([authMiddleware])
+  .handler(async () => {
+    try {
+      const categorie = await allOrder()
+      return categorie
+    } catch (error) {
+      console.log(error)
+      throw error
+    }
+  })
 
 const updateOrderFn = createServerFn({ method: 'POST' })
+  .middleware([urlAuthMiddleware])
   .validator((data: Partial<commandeType>) =>
     validatorSchema(commandeSchema.partial(), data),
   )
@@ -49,6 +55,7 @@ const updateOrderFn = createServerFn({ method: 'POST' })
   })
 
 const deleteOrdertFn = createServerFn({ method: 'POST' })
+  .middleware([urlAuthMiddleware])
   .validator((data: string) => data)
   .handler(async ({ data }) => {
     try {

@@ -32,18 +32,18 @@ const allCategorie = async (): Promise<categoryType[]> => {
 
   const count = (categoryId: string) => {
     return querySnapshotProduct.docs.filter((Doc) => {
-      const data = Doc.data() as productType
+      const data = Doc.data() as Partial<productType>
 
-      return data.category === categoryId
+      return data.category === categoryId && data.archived !== true
     }).length
   }
   const table: categoryType[] = []
   querySnapshot.forEach((docs) => {
     const data = docs.data()
     table.push({
+      ...data,
       id: docs.id,
       productCount: count(docs.id),
-      ...data,
       created_at:
         data.created_at instanceof Timestamp
           ? data.created_at.toDate()

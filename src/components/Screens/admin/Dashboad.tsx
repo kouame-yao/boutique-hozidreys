@@ -1,9 +1,18 @@
 import { useAllCommande } from '#/hook/admin-query-hook/commande'
+import { useAdminClients } from '#/hook/admin-query-hook/client'
 import { useAllProd } from '#/hook/admin-query-hook/product'
 import { useAllCat } from '#/hook/admin-query-hook/categorie'
 import { useAuth } from '#/hook/auth'
 import type { commandeType } from '#/schema'
-import { ArrowUpRight, Boxes, CircleDollarSign, ClipboardList, Users } from 'lucide-react'
+import {
+  ArrowUpRight,
+  Boxes,
+  CircleDollarSign,
+  ClipboardList,
+  UserPlus,
+  UserX,
+  Users,
+} from 'lucide-react'
 import { formatPrice } from './adminData'
 import { AdminPageHeader, EmptyState, StatusBadge } from './AdminShared'
 import { formatDate } from '#/utils/FormatDate'
@@ -12,15 +21,23 @@ export default function Dashboad() {
   const ordersQuery = useAllCommande()
   const productsQuery = useAllProd()
   const categoriesQuery = useAllCat()
+  const clientsQuery = useAdminClients()
   const { user } = useAuth()
   const orders = ordersQuery.data ?? []
   const products = productsQuery.data ?? []
   const categories = categoriesQuery.data ?? []
+  const clients = clientsQuery.data ?? []
   const salesOrders = orders.filter((order) => order.status !== 'Annulée')
   const revenue = salesOrders.reduce((sum, order) => sum + order.amount, 0)
-  const customers = new Set(
-    orders.map((order) => order.customer.trim().toLocaleLowerCase()),
-  )
+  const bannedClients = clients.filter((client) => client.isBanned).length
+  const activeClients = clients.length - bannedClients
+  const sevenDaysAgo = new Date()
+  sevenDaysAgo.setHours(0, 0, 0, 0)
+  sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 6)
+  const newClientsThisWeek = clients.filter((client) => {
+    const createdAt = getAccountCreatedTime(client.created_At)
+    return createdAt >= sevenDaysAgo.getTime()
+  }).length
   const stockValue = products.reduce(
     (sum, product) => sum + product.price * (product.stock ?? 0),
     0,
@@ -65,9 +82,15 @@ export default function Dashboad() {
     .slice(0, 3)
 
   const isLoading =
-    ordersQuery.isPending || productsQuery.isPending || categoriesQuery.isPending
+    ordersQuery.isPending ||
+    productsQuery.isPending ||
+    categoriesQuery.isPending ||
+    clientsQuery.isPending
   const hasError =
-    ordersQuery.isError || productsQuery.isError || categoriesQuery.isError
+    ordersQuery.isError ||
+    productsQuery.isError ||
+    categoriesQuery.isError ||
+    clientsQuery.isError
 
   return (
     <div className="space-y-7">
@@ -100,10 +123,32 @@ export default function Dashboad() {
           icon={<Boxes />}
         />
         <SummaryCard
-          label="Clientes"
-          value={isLoading ? '…' : String(customers.size)}
+          label="Clients inscrits"
+          value={isLoading ? '…' : String(clients.length)}
           icon={<Users />}
         />
+      </section>
+      <section className="space-y-4">
+        <h2 className="text-lg font-semibold text-[#302724]">
+          Comptes clients
+        </h2>
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <SummaryCard
+            label="Comptes actifs"
+            value={isLoading ? '…' : String(activeClients)}
+            icon={<Users />}
+          />
+          <SummaryCard
+            label="Nouvelles inscriptions · 7 jours"
+            value={isLoading ? '…' : String(newClientsThisWeek)}
+            icon={<UserPlus />}
+          />
+          <SummaryCard
+            label="Comptes bannis"
+            value={isLoading ? '…' : String(bannedClients)}
+            icon={<UserX />}
+          />
+        </div>
       </section>
       <section className="grid gap-5 xl:grid-cols-[1.55fr_1fr]">
         <div className="rounded-2xl border border-[#eee8e2] bg-white p-5 sm:p-6">
@@ -237,6 +282,10 @@ function getOrderTime(order: commandeType) {
   const time =
     createdAt instanceof Date ? createdAt.getTime() : new Date(createdAt).getTime()
   return Number.isNaN(time) ? 0 : time
+}
+
+function getAccountCreatedTime(createdAt: Date | undefined) {
+  return createdAt instanceof Date ? createdAt.getTime() : 0
 }
 
 function SummaryCard({

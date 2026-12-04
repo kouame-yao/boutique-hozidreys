@@ -1,10 +1,10 @@
 import CartScrenn from '#/components/Screens/client/CartScrenn'
-import { allProductFn } from '#/servers/admin/product-server'
+import { publicAllProductFn } from '#/servers/catalog-server'
 import { createFileRoute } from '@tanstack/react-router'
 
 export const Route = createFileRoute('/_app/cart')({
   loader: async () => {
-    const data = await allProductFn()
+    const data = await publicAllProductFn()
     return data
   },
   component: () => {

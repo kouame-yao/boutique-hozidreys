@@ -31,7 +31,15 @@ export default function NavBar({
   }, [showOpen])
 
   const { user, isloading } = useAuth()
-  console.log(user)
+
+  const handleSearchClick = async () => {
+    await navigate({ to: '/collection' })
+    requestAnimationFrame(() => {
+      const searchInput = document.getElementById('collection-search')
+      searchInput?.focus()
+      searchInput?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    })
+  }
 
   if (isloading) {
     return (
@@ -68,7 +76,12 @@ export default function NavBar({
         </div>
         <div className="flex items-center gap-8  ">
           <div className="flex items-center gap-4">
-            <button className="cursor-pointer" type="button">
+            <button
+              className="cursor-pointer"
+              onClick={handleSearchClick}
+              type="button"
+              aria-label="Rechercher dans la boutique"
+            >
               <SearchIcon />
             </button>
             <button

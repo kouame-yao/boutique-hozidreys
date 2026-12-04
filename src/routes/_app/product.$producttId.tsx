@@ -1,10 +1,10 @@
 import CardProduct from '#/components/CardProduct'
 import ProductImage from '#/components/ProductImage'
 import TitleBar from '#/components/TitleBar'
-import { useAllCat } from '#/hook/admin-query-hook/categorie'
-import { useAllProd } from '#/hook/admin-query-hook/product'
+import { usePublicCat } from '#/hook/admin-query-hook/categorie'
+import { usePublicProd } from '#/hook/admin-query-hook/product'
 import type { productType } from '#/schema'
-import { allProductFn } from '#/servers/admin/product-server'
+import { publicAllProductFn } from '#/servers/catalog-server'
 import { useStoreCart } from '#/store/productStore'
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { Check, Package, ShoppingBag } from 'lucide-react'
@@ -14,7 +14,7 @@ import { toast } from 'sonner'
 export const Route = createFileRoute('/_app/product/$producttId')({
   component: RouteComponent,
   loader: async ({ params }) => {
-    const data = await allProductFn()
+    const data = await publicAllProductFn()
     const product = data.find((item) => item.id === params.producttId)
     if (!product) throw redirect({ to: '/' })
     return product
@@ -23,8 +23,8 @@ export const Route = createFileRoute('/_app/product/$producttId')({
 
 function RouteComponent() {
   const product = Route.useLoaderData()
-  const allProducts = useAllProd()
-  const allCategories = useAllCat()
+  const allProducts = usePublicProd()
+  const allCategories = usePublicCat()
   const relatedProducts =
     allProducts.data?.filter((item) => item.id !== product.id) ?? []
   const categoryName = allCategories.data?.find(
@@ -107,9 +107,12 @@ function DetailProduct({
   productDetail: productType
   categoryName?: string
 }) {
-  const { addProdCart } = useStoreCart()
+  const { addProdCart, cart } = useStoreCart()
   const stock = productDetail.stock ?? 0
   const isAvailable = stock > 0
+  const quantityInCart =
+    cart.find((item) => item.productId === productDetail.id)?.quantity ?? 0
+  const isAtStockLimit = quantityInCart >= stock
   const promotionalPrice = productDetail.promotionalPrice ?? 0
   const hasPromotion =
     promotionalPrice > 0 && promotionalPrice < productDetail.price
@@ -155,7 +158,7 @@ function DetailProduct({
         }`}
       >
         {isAvailable ? <Check size={15} /> : <Package size={15} />}
-        {isAvailable ? `${stock} en stock` : 'Actuellement indisponible'}
+        {isAvailable ? 'En stock' : 'Actuellement indisponible'}
       </p>
       <p className="mt-6 whitespace-pre-line text-sm leading-7 text-[#625650] sm:text-base">
         {productDetail.description?.trim() ||
@@ -163,19 +166,23 @@ function DetailProduct({
       </p>
       <button
         type="button"
-        disabled={!productDetail.id || !isAvailable}
+        disabled={!productDetail.id || !isAvailable || isAtStockLimit}
         onClick={() => {
-          if (!productDetail.id) return
+          if (!productDetail.id || !isAvailable || isAtStockLimit) return
           addProdCart({
             productId: productDetail.id,
             productName: productDetail.name,
-          })
+          }, stock)
           toast.success(`${productDetail.name} ajouté au panier`)
         }}
         className="mt-7 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#302724] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#51413a] disabled:cursor-not-allowed disabled:bg-[#d8d1cc] sm:w-fit sm:min-w-60"
       >
         <ShoppingBag size={17} />
-        {isAvailable ? 'Ajouter au panier' : 'Indisponible'}
+        {!isAvailable
+          ? 'Indisponible'
+          : isAtStockLimit
+            ? 'Quantité maximale atteinte'
+            : 'Ajouter au panier'}
       </button>
       {(productDetail.ingredients || productDetail.usageInstructions) && (
         <div className="mt-8 space-y-5 border-t border-[#eee8e2] pt-6">

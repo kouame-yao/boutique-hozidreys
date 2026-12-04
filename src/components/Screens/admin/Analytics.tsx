@@ -1,4 +1,5 @@
 import { useAllCommande } from '#/hook/admin-query-hook/commande'
+import { useAdminClients } from '#/hook/admin-query-hook/client'
 import { useAllProd } from '#/hook/admin-query-hook/product'
 import type { commandeType } from '#/schema'
 import { formatDate } from '#/utils/FormatDate'
@@ -27,8 +28,10 @@ export default function Analytics() {
   const [period, setPeriod] = useState<(typeof periods)[number]>(30)
   const ordersQuery = useAllCommande()
   const productsQuery = useAllProd()
+  const clientsQuery = useAdminClients()
   const orders = ordersQuery.data ?? []
   const products = productsQuery.data ?? []
+  const clients = clientsQuery.data ?? []
 
   const rangeStart = new Date()
   rangeStart.setHours(0, 0, 0, 0)
@@ -43,6 +46,11 @@ export default function Analytics() {
   const customerCount = new Set(
     salesOrders.map((order) => order.customer.trim().toLocaleLowerCase()),
   ).size
+  const newClients = clients.filter(
+    (client) => getDateTime(client.created_At) >= rangeStart.getTime(),
+  ).length
+  const activeClients = clients.filter((client) => !client.isBanned).length
+  const bannedClients = clients.length - activeClients
   const averageBasket = salesOrders.length ? revenue / salesOrders.length : 0
   const stockValue = products.reduce(
     (sum, product) => sum + product.price * (product.stock ?? 0),
@@ -86,8 +94,10 @@ export default function Analytics() {
     .sort((first, second) => second.quantity - first.quantity)
     .slice(0, 5)
 
-  const loading = ordersQuery.isPending || productsQuery.isPending
-  const error = ordersQuery.isError || productsQuery.isError
+  const loading =
+    ordersQuery.isPending || productsQuery.isPending || clientsQuery.isPending
+  const error =
+    ordersQuery.isError || productsQuery.isError || clientsQuery.isError
 
   return (
     <div className="space-y-6">
@@ -137,10 +147,30 @@ export default function Analytics() {
           detail="Par commande non annulée"
         />
         <Metric
-          label="Clientes"
+          label="Clientes ayant commandé"
           value={loading ? '…' : String(customerCount)}
           icon={<Users />}
           detail="Clientes distinctes sur la période"
+        />
+      </section>
+      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <Metric
+          label="Clients inscrits"
+          value={loading ? '…' : String(clients.length)}
+          icon={<Users />}
+          detail="Comptes clients enregistrés"
+        />
+        <Metric
+          label="Nouvelles inscriptions"
+          value={loading ? '…' : String(newClients)}
+          icon={<Users />}
+          detail={`Sur les ${period} derniers jours`}
+        />
+        <Metric
+          label="Comptes bannis"
+          value={loading ? '…' : String(bannedClients)}
+          icon={<Users />}
+          detail={`${activeClients} comptes actifs`}
         />
       </section>
       <section className="grid gap-5 xl:grid-cols-[1.5fr_1fr]">
@@ -239,6 +269,12 @@ function getOrderTime(order: commandeType) {
   if (!createdAt) return 0
   const time =
     createdAt instanceof Date ? createdAt.getTime() : new Date(String(createdAt)).getTime()
+  return Number.isNaN(time) ? 0 : time
+}
+
+function getDateTime(date: Date | string | number | undefined) {
+  if (!date) return 0
+  const time = date instanceof Date ? date.getTime() : new Date(date).getTime()
   return Number.isNaN(time) ? 0 : time
 }
 

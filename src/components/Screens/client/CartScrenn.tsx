@@ -106,6 +106,10 @@ function ShoopListsCard({
           ? (cartProduct.promotionalPrice ?? cartProduct.price)
           : cartProduct.price
         const lineTotal = unitPrice * cartItem.quantity
+        const availableStock = Math.max(
+          0,
+          Math.floor(cartProduct.stock ?? 0),
+        )
 
         return (
           <article
@@ -164,23 +168,34 @@ function ShoopListsCard({
                     Total : {lineTotal.toLocaleString('fr-FR')} FCFA
                   </p>
                 </div>
-                <label className="flex items-center gap-2 text-xs text-[#71655e]">
-                  Quantité
-                  <input
-                    value={cartItem.quantity}
-                    type="number"
-                    min={1}
-                    step={1}
-                    aria-label={`Quantité de ${cartProduct.name}`}
-                    onChange={(event) => {
-                      const quantity = Number(event.target.value)
-                      if (Number.isInteger(quantity) && quantity > 0) {
-                        updateProdCart(cartItem.productId, quantity)
-                      }
-                    }}
-                    className="h-10 w-20 rounded-lg border border-[#e8ddd3] bg-white px-2 text-center text-sm text-[#302724] outline-none focus:border-[#a87968]"
-                  />
-                </label>
+                <div className="flex flex-col items-start gap-1">
+                  <label className="flex items-center gap-2 text-xs text-[#71655e]">
+                    Quantité
+                    <input
+                      value={cartItem.quantity}
+                      type="number"
+                      min={1}
+                      step={1}
+                      aria-label={`Quantité de ${cartProduct.name}`}
+                      onChange={(event) => {
+                        const quantity = Number(event.target.value)
+                        if (
+                          Number.isInteger(quantity) &&
+                          quantity > 0 &&
+                          quantity <= availableStock
+                        ) {
+                          updateProdCart(cartItem.productId, quantity)
+                        }
+                      }}
+                      className="h-10 w-20 rounded-lg border border-[#e8ddd3] bg-white px-2 text-center text-sm text-[#302724] outline-none focus:border-[#a87968] disabled:cursor-not-allowed disabled:bg-[#f7f0eb]"
+                    />
+                  </label>
+                  {cartItem.quantity > availableStock && (
+                    <p className="text-xs text-red-700">
+                      Quantité indisponible. Réduisez-la ou retirez le produit.
+                    </p>
+                  )}
+                </div>
               </div>
             </div>
           </article>

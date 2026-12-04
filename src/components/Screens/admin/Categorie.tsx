@@ -7,20 +7,12 @@ import {
   useDeleteCat,
   useUpdateCat,
 } from '#/hook/admin-query-hook/categorie'
-import { categoryFormSchema  } from '#/schema'
-import type {categoryType} from '#/schema';
+import { categorySchema } from '#/schema'
+import type { categoryType } from '#/schema'
 import { zodResolver } from '@hookform/resolvers/zod'
-import {
-  Eye,
-  Pencil,
-  Plus,
-  PlusCircle,
-  Tag,
-  Trash2,
-  X,
-} from 'lucide-react'
-import { useState } from 'react'
-import { useFieldArray, useForm } from 'react-hook-form'
+import { Eye, Pencil, Plus, Search, Tag, Trash2, X } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import type { z } from 'zod'
 import { AdminPageHeader } from './AdminShared'
@@ -29,6 +21,7 @@ export default function Categorie() {
   const [showModale, setShowMoadale] = useState(false)
   const [showDetails, setShowDetails] = useState(false)
   const [category, setCategory] = useState<categoryType | null>(null)
+  const [categorySearch, setCategorySearch] = useState('')
 
   const addCategorieMutation = useAddCat()
   const updateCategorieMutation = useUpdateCat()
@@ -37,21 +30,28 @@ export default function Categorie() {
   const dataCategorieQuery = allCategorieQuery.data ?? []
 
   const addCategorieForm = useForm<
-    z.input<typeof categoryFormSchema>,
+    z.input<typeof categorySchema>,
     unknown,
     categoryType
   >({
-    resolver: zodResolver(categoryFormSchema),
+    resolver: zodResolver(categorySchema),
     defaultValues: {
       productCount: 0,
-      type: [{ value: '' }],
     },
   })
-  const { fields, append, remove } = useFieldArray({
-    name: 'type',
-    control: addCategorieForm.control,
-  })
   const errors = addCategorieForm.formState.errors
+  const filteredCategories = useMemo(() => {
+    const searchTerm = categorySearch.trim().toLocaleLowerCase()
+    return dataCategorieQuery.filter((item) => {
+      const matchesSearch =
+        !searchTerm ||
+        `${item.name} ${item.description ?? ''}`
+          .toLocaleLowerCase()
+          .includes(searchTerm)
+      return matchesSearch
+    })
+  }, [categorySearch, dataCategorieQuery])
+  const hasActiveFilter = categorySearch.trim() !== ''
 
   const onsubmitUpdateCat = (data: Partial<categoryType>) => {
     updateCategorieMutation.mutate(
@@ -75,7 +75,6 @@ export default function Categorie() {
         toast.success('Categorie ajouter avec succès')
         addCategorieForm.reset({
           productCount: 0,
-          type: [{ value: '' }],
         })
       },
       onError: (error) => {
@@ -120,6 +119,36 @@ export default function Categorie() {
               <Tag size={19} />
             </span>
           </div>
+          <div className="mb-5 space-y-3">
+            <div className="relative">
+              <Search
+                size={17}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-[#a99c94]"
+              />
+              <input
+                value={categorySearch}
+                onChange={(event) => setCategorySearch(event.target.value)}
+                aria-label="Rechercher une catégorie"
+                placeholder="Rechercher par nom ou description..."
+                className="w-full rounded-xl border border-[#eee8e2] py-2.5 pl-10 pr-10 text-sm outline-none transition focus:border-[#c6a18f]"
+              />
+              {categorySearch && (
+                <button
+                  type="button"
+                  onClick={() => setCategorySearch('')}
+                  aria-label="Effacer la recherche"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-[#8d817a] hover:bg-[#f7f0eb]"
+                >
+                  <X size={15} />
+                </button>
+              )}
+            </div>
+            <p aria-live="polite" className="text-xs text-[#8d817a]">
+              {filteredCategories.length} catégorie
+              {filteredCategories.length > 1 ? 's' : ''} affichée
+              {filteredCategories.length > 1 ? 's' : ''}
+            </p>
+          </div>
           <div className="divide-y divide-[#f3efeb]">
             {allCategorieQuery.isPending ? (
               <p className="py-5 text-sm text-[#8d817a]">
@@ -134,8 +163,8 @@ export default function Categorie() {
               <p className="py-5 text-sm text-[#8d817a]">
                 Aucune catégorie enregistrée.
               </p>
-            ) : (
-              dataCategorieQuery.map((cat) => (
+            ) : filteredCategories.length > 0 ? (
+              filteredCategories.map((cat) => (
                   <CategoryRow
                     open={setShowMoadale}
                     openDetails={setShowDetails}
@@ -146,6 +175,24 @@ export default function Categorie() {
                     isloading={deleteCategorieMutation.isPending}
                   />
                 ))
+            ) : (
+              <div className="rounded-xl bg-[#faf8f6] px-4 py-8 text-center">
+                <p className="text-sm font-medium text-[#302724]">
+                  Aucun résultat
+                </p>
+                <p className="mt-1 text-sm text-[#8d817a]">
+                  Essayez un autre mot-clé.
+                </p>
+                {hasActiveFilter && (
+                  <button
+                    type="button"
+                    onClick={() => setCategorySearch('')}
+                    className="mt-3 text-sm font-medium text-[#a87968] hover:text-[#302724]"
+                  >
+                    Réinitialiser les filtres
+                  </button>
+                )}
+              </div>
             )}
           </div>
         </section>
@@ -166,52 +213,6 @@ export default function Categorie() {
                 placeholder="Ex. Parfums"
                 className="w-full rounded-xl border border-[#eee8e2] px-4 py-3 text-sm outline-none focus:border-[#c6a18f]"
               />
-            </FormField>
-            <FormField
-              label="Type"
-              error={errors.type?.root?.message ?? errors.type?.message}
-            >
-              <div className="flex items-center gap-2">
-                <div className="flex flex-wrap gap-2">
-                  {fields.map((field, index) => (
-                    <div
-                      key={field.id}
-                      className="flex rounded-xl border border-[#eee8e2] px-4 py-3 text-sm outline-none focus-within:border-[#c6a18f]"
-                    >
-                      <input
-                        {...addCategorieForm.register(`type.${index}.value`)}
-                        placeholder="Ex. Parfums"
-                        className="outline-none"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (fields.length === 1)
-                            return addCategorieForm.setError('type', {
-                              message: 'Ajouter au moins un type',
-                            })
-                          remove(index)
-                        }}
-                        aria-label="Supprimer ce type"
-                        className="rounded-full text-[#8d817a] hover:text-[#b05d54] active:scale-95"
-                      >
-                        <X size={16} />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    addCategorieForm.clearErrors('type')
-                    append({ value: '' })
-                  }}
-                  aria-label="Ajouter un type"
-                  className="btn btn-circle btn-accent "
-                >
-                  <PlusCircle />
-                </button>
-              </div>
             </FormField>
             <FormField label="Description" error={errors.description?.message}>
               <textarea
@@ -287,7 +288,11 @@ function CategoryRow({
       )}
       <div>
         <p className="font-medium text-[#302724]">{category?.name}</p>
-        <p className="mt-1 text-xs text-[#8d817a]">{category?.productCount}</p>
+        <p className="mt-1 text-xs text-[#8d817a]">
+          {category?.productCount ?? 0} produit
+          {category?.productCount === 1 ? '' : 's'} associé
+          {category?.productCount === 1 ? '' : 's'}
+        </p>
       </div>
       <div className="flex items-center gap-1">
         <button
@@ -337,24 +342,19 @@ function ModaleEditCategorie({
   isloading: boolean
 }) {
   const updateCategorieForm = useForm<
-    z.input<typeof categoryFormSchema>,
+    z.input<typeof categorySchema>,
     unknown,
     categoryType
   >({
-    resolver: zodResolver(categoryFormSchema),
+    resolver: zodResolver(categorySchema),
     defaultValues: {
       id: category?.id,
       name: category?.name ?? '',
       description: category?.description ?? '',
-      type: category?.type.map((value) => ({ value })) ?? [{ value: '' }],
       productCount: category?.productCount,
       created_at: category?.created_at,
       updated_at: category?.updated_at,
     },
-  })
-  const { fields, append, remove } = useFieldArray({
-    name: 'type',
-    control: updateCategorieForm.control,
   })
   const errors = updateCategorieForm.formState.errors
 
@@ -381,7 +381,7 @@ function ModaleEditCategorie({
           Modifier la catégorie
         </h2>
         <p className="mt-1 text-sm text-[#8d817a]">
-          Modifiez son nom, ses types et sa description.
+          Modifiez son nom et sa description.
         </p>
         <form
           className="mt-4"
@@ -393,54 +393,6 @@ function ModaleEditCategorie({
                 {...updateCategorieForm.register('name')}
                 className="w-full rounded-xl border border-[#eee8e2] px-4 py-3 text-sm outline-none focus:border-[#c6a18f]"
               />
-            </FormField>
-            <FormField
-              label="Types"
-              error={errors.type?.root?.message ?? errors.type?.message}
-            >
-              <div className="space-y-2">
-                {fields.map((field, index) => (
-                  <div
-                    key={field.id}
-                    className="flex items-center gap-2 rounded-xl border border-[#eee8e2] px-4 py-3 focus-within:border-[#c6a18f]"
-                  >
-                    <input
-                      {...updateCategorieForm.register(
-                        `type.${index}.value`,
-                      )}
-                      placeholder="Ex. Soins du visage"
-                      className="min-w-0 flex-1 text-sm outline-none"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (fields.length === 1) {
-                          updateCategorieForm.setError('type', {
-                            message: 'Ajoutez au moins un type',
-                          })
-                          return
-                        }
-                        remove(index)
-                      }}
-                      aria-label="Supprimer ce type"
-                      className="rounded-full text-[#8d817a] hover:text-[#b05d54]"
-                    >
-                      <X size={16} />
-                    </button>
-                  </div>
-                ))}
-                <button
-                  type="button"
-                  onClick={() => {
-                    updateCategorieForm.clearErrors('type')
-                    append({ value: '' })
-                  }}
-                  className="inline-flex items-center gap-2 rounded-lg px-2 py-1 text-sm font-medium text-[#a87968] hover:bg-[#f7f0eb]"
-                >
-                  <PlusCircle size={17} />
-                  Ajouter un type
-                </button>
-              </div>
             </FormField>
             <FormField label="Description" error={errors.description?.message}>
               <textarea
@@ -524,25 +476,6 @@ function CategoryDetailsModal({
         </div>
 
         <div className="mt-5 grid gap-4">
-          <div className="rounded-xl bg-[#faf8f6] p-4">
-            <p className="text-xs font-medium uppercase tracking-wide text-[#8d817a]">
-              Types
-            </p>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {category.type.length ? (
-                category.type.map((type) => (
-                  <span
-                    key={type}
-                    className="rounded-full bg-white px-3 py-1 text-sm text-[#625650]"
-                  >
-                    {type}
-                  </span>
-                ))
-              ) : (
-                <span className="text-sm text-[#8d817a]">Aucun type</span>
-              )}
-            </div>
-          </div>
           <div className="rounded-xl bg-[#faf8f6] p-4">
             <p className="text-xs font-medium uppercase tracking-wide text-[#8d817a]">
               Description
