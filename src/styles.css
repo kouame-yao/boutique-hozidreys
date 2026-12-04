@@ -1,10 +1,14 @@
-@import url('https://fonts.googleapis.com/css2?family=Prata&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Outfit&family=Prata&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Prata&display=swap');
 @import 'tailwindcss';
 @plugin "daisyui";
 
+@theme {
+  --font-sans: 'Outfit', sans-serif;
+  --font-serif: 'Prata', Georgia, serif;
+}
+
 .prata {
-  font-family: 'Prata', serif;
+  font-family: var(--font-serif);
   font-weight: 400;
 }
 
@@ -24,4 +28,11 @@ body,
 
 body {
   margin: 0;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
 }

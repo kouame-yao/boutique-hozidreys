@@ -6,7 +6,9 @@ import Inventory from '#/components/Screens/admin/Inventory'
 import NewProduct from '#/components/Screens/admin/NewProduct'
 import Orders from '#/components/Screens/admin/Orders'
 import Product from '#/components/Screens/admin/Product'
-import { useState } from 'react'
+import { useAllCommande } from '#/hook/admin-query-hook/commande'
+import { useAllProd } from '#/hook/admin-query-hook/product'
+import { useMemo, useState } from 'react'
 
 export type AdminPage =
   | 'dashboard'
@@ -20,33 +22,47 @@ export type AdminPage =
 
 export function useCurrentPageAdmin() {
   const [pageLayout, setPageLayout] = useState<AdminPage>('dashboard')
+  const productsQuery = useAllProd()
+  const ordersQuery = useAllCommande()
+  const lowStockCount =
+    productsQuery.data?.filter(
+      (product) =>
+        product.stock !== undefined &&
+        product.stock <= (product.lowStockThreshold ?? 5),
+    ).length ?? 0
+  const newOrderCount =
+    ordersQuery.data?.filter((order) => order.status === 'Nouvelle').length ?? 0
 
-  const Page = () => {
-    switch (pageLayout) {
-      case 'analytics':
-        return <Analytics />
-      case 'orders':
-        return <Orders />
-      case 'inventory':
-        return <Inventory />
-      case 'alerts':
-        return <Alerts />
-      case 'products':
-        return <Product setPageLayout={setPageLayout} />
-      case 'categories':
-        return <Categorie />
-      case 'new-product':
-        return <NewProduct setPageLayout={setPageLayout} />
-      case 'dashboard':
-      default:
-        return <Dashboad />
-    }
-  }
+  const Page = useMemo(
+    () =>
+      function CurrentAdminPage() {
+        switch (pageLayout) {
+          case 'analytics':
+            return <Analytics />
+          case 'orders':
+            return <Orders />
+          case 'inventory':
+            return <Inventory />
+          case 'alerts':
+            return <Alerts setPageLayout={setPageLayout} />
+          case 'products':
+            return <Product setPageLayout={setPageLayout} />
+          case 'categories':
+            return <Categorie />
+          case 'new-product':
+            return <NewProduct setPageLayout={setPageLayout} />
+          case 'dashboard':
+          default:
+            return <Dashboad />
+        }
+      },
+    [pageLayout],
+  )
 
   return {
     Page,
     pageLayout,
     setPageLayout,
-    alertCount: 3,
+    alertCount: lowStockCount + newOrderCount,
   }
 }

@@ -47,9 +47,9 @@ const allProduct = async (): Promise<productType[]> => {
   querySnapshot.forEach((docs) => {
     const data = docs.data()
     table.push({
+      ...data,
       id: docs.id,
       stock: Number(newStock(docs.id)) ? Number(newStock(docs.id)) : 0,
-      ...data,
       created_at:
         data.created_at instanceof Timestamp
           ? data.created_at.toDate()

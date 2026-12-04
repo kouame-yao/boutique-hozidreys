@@ -1,13 +1,16 @@
 import FormField from '#/components/FormField'
 import Loader from '#/components/Loader'
+import ProductImage, {
+  validateProductImageFile,
+} from '#/components/ProductImage'
 import { useAllCat } from '#/hook/admin-query-hook/categorie'
 import { useAddProd } from '#/hook/admin-query-hook/product'
 import type { AdminPage } from '#/hook/current-page-admin'
-import { productSchema  } from '#/schema'
-import type {productType} from '#/schema';
+import { productSchema } from '#/schema'
+import type { productType } from '#/schema'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { ArrowLeft, ImagePlus, X } from 'lucide-react'
-import React, { useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import type { z } from 'zod'
@@ -35,6 +38,18 @@ export default function NewProduct({
   const addProductMutation = useAddProd()
 
   const [photos, setPhotos] = useState<{ file: File; preview: string }[]>([])
+  const photosRef = useRef(photos)
+
+  useEffect(() => {
+    photosRef.current = photos
+  }, [photos])
+
+  useEffect(
+    () => () => {
+      photosRef.current.forEach(({ preview }) => URL.revokeObjectURL(preview))
+    },
+    [],
+  )
 
   const allCategorieQuery = useAllCat()
   const dataCategorieQuery = allCategorieQuery.data ?? []
@@ -61,21 +76,51 @@ export default function NewProduct({
       photos.forEach(({ preview }) => URL.revokeObjectURL(preview))
       setPhotos([])
       addProductForm.reset()
+      setPageLayout('products')
     } catch (error) {
       console.error("Erreur lors de l'ajout du produit :", error)
-      toast.error(
-        "Impossible d'ajouter le produit. Vérifiez les photos et réessayez.",
-      )
+      toast.error("Impossible d'ajouter le produit.", {
+        description:
+          error instanceof Error ? error.message : 'Erreur inconnue.',
+      })
     }
   }
 
-  const onsubmitPhotos = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files ?? []).slice(0, 4 - photos.length)
+  const onsubmitPhotos = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const input = e.currentTarget
+    const selectedFiles = Array.from(input.files ?? [])
+    input.value = ''
+    const availableSlots = Math.max(0, 4 - photos.length)
+    const validFiles: File[] = []
+    const errors: string[] = []
+
+    const validations = await Promise.all(
+      selectedFiles.map(async (file) => ({
+        file,
+        error: await validateProductImageFile(file),
+      })),
+    )
+    validations.forEach(({ file, error }) => {
+      if (error) errors.push(`${file.name}: ${error}`)
+      else validFiles.push(file)
+    })
+
+    if (errors.length) {
+      toast.error('Certaines photos n’ont pas été ajoutées.', {
+        description: errors.join(' '),
+      })
+    }
+    if (validFiles.length > availableSlots) {
+      toast.error('Vous pouvez ajouter jusqu’à 4 photos par produit.')
+    }
+
     setPhotos((prev) => [
       ...prev,
-      ...files.map((file) => ({ file, preview: URL.createObjectURL(file) })),
+      ...validFiles.slice(0, availableSlots).map((file) => ({
+        file,
+        preview: URL.createObjectURL(file),
+      })),
     ])
-    e.target.value = ''
   }
 
   const removeFile = (indexToRemove: number) => {
@@ -131,7 +176,9 @@ export default function NewProduct({
               >
                 <option value="">Sélectionnez une catégorie</option>
                 {dataCategorieQuery.map((cat) => (
-                  <option value={cat.id}>{cat.name}</option>
+                  <option key={cat.id} value={cat.id}>
+                    {cat.name}
+                  </option>
                 ))}
               </select>
             </FormField>
@@ -198,6 +245,7 @@ export default function NewProduct({
           <div className="flex flex-wrap justify-end gap-3 border-t border-[#f3efeb] pt-5">
             <button
               type="button"
+              onClick={() => setPageLayout('products')}
               className="rounded-xl border border-[#e7ddd5] px-5 py-3 text-sm font-medium text-[#625650]"
             >
               Annuler
@@ -219,27 +267,26 @@ export default function NewProduct({
           <div>
             <h2 className="font-semibold text-[#302724]">Photos du produit</h2>
             <p className="mt-1 text-sm text-[#8d817a]">
-              Ajoutez jusqu’à 4 photos · {photos.length}/4
+            Ajoutez jusqu’à 4 photos nettes · {photos.length}/4
             </p>
           </div>
           <div className="grid grid-cols-2 gap-3">
             {photos.map(({ preview }, index) => (
               <div
                 key={preview}
-                className="group relative flex aspect-square items-center justify-center overflow-hidden rounded-xl border border-[#eee8e2] bg-[#f7f0eb]"
+                className="group relative flex aspect-square items-center justify-center overflow-hidden rounded-xl border border-[#eee8e2] bg-white"
               >
-                {/* <ImagePlus className="text-[#a87968]" size={28} /> */}
-
                 {index === 0 && (
                   <span className="absolute bottom-2 left-2 rounded-full bg-white/90 px-2 py-1 text-[10px] font-medium text-[#625650]">
                     Photo principale
                   </span>
                 )}
 
-                <img
+                <ProductImage
                   src={preview}
-                  alt=""
-                  className="w-full h-full object-cover"
+                  alt={`Aperçu de la photo ${index + 1}`}
+                  width={720}
+                  className="h-full w-full object-contain p-2"
                 />
 
                 <button
@@ -263,7 +310,7 @@ export default function NewProduct({
               <input
                 onChange={onsubmitPhotos}
                 type="file"
-                accept="image/*"
+                accept="image/jpeg,image/png,image/webp,image/avif"
                 multiple
                 disabled={photos.length >= 4}
                 className="sr-only"
@@ -272,7 +319,8 @@ export default function NewProduct({
             </label>
           </div>
           <div className="rounded-xl bg-[#f7f0eb] p-4 text-sm leading-6 text-[#765f53]">
-            Formats image acceptés. Les photos seront affichées ici.
+            JPEG, PNG, WebP ou AVIF · 10 Mo maximum · 640 × 640 px minimum.
+            Utilisez des photos originales pour un rendu net.
           </div>
         </aside>
       </div>
@@ -290,6 +338,9 @@ type CloudinaryUploadResult = {
 export const uploadImage = async (
   file: File,
 ): Promise<CloudinaryUploadResult> => {
+  const validationError = await validateProductImageFile(file)
+  if (validationError) throw new Error(validationError)
+
   const cloudName = 'p8kuxr91'
   const uploadPreset = 'hoziupload'
 

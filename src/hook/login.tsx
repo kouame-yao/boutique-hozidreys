@@ -4,6 +4,8 @@ import {
   getUserFn,
   logOutFn,
   type UserType,
+  type UserProfileType,
+  updateUserProfileFn,
 } from '#/servers/login'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
@@ -35,6 +37,17 @@ export const useLogoutUser = () => {
     },
   })
 }
+
+export const useUpdateUserProfile = () => {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async (data: UserProfileType) => updateUserProfileFn({ data }),
+    onSuccess: async () =>
+      queryClient.invalidateQueries({ queryKey: currentUserQueryKey }),
+  })
+}
+
 export const useCurrentUser = () => {
   return useQuery({
     queryFn: getUserFn,

@@ -91,7 +91,7 @@ const SignIn = ({
   const connectedUserForm = useForm({
     resolver: zodResolver(UserSchemaConnect),
   })
-
+  const error = connectedUserForm.formState.errors
   return (
     <main className="grid justify-center items-center place-items-center mb-[528px] mt-[189px] ">
       <div className="text-center place-items-center">
@@ -110,18 +110,28 @@ const SignIn = ({
       >
         <div>
           <div className="flex flex-col gap-y-[24px] ">
-            <input
-              {...connectedUserForm.register('email')}
-              type="text"
-              className="md:w-[517px] h-[54px] w-full border px-3 "
-              placeholder="Adresse e-mail"
-            />
-            <input
-              {...connectedUserForm.register('password')}
-              type="text"
-              className="md:w-[517px] h-[54px] w-full border px-3 "
-              placeholder="Mot de passe"
-            />
+            <label htmlFor="">
+              <input
+                {...connectedUserForm.register('email')}
+                type="text"
+                className="md:w-[517px] h-[54px] w-full border px-3 "
+                placeholder="Adresse e-mail"
+              />
+              {error.email && (
+                <p className="text-red-800">{error.email?.message}</p>
+              )}
+            </label>
+            <label htmlFor="">
+              <input
+                {...connectedUserForm.register('password')}
+                type="text"
+                className="md:w-[517px] h-[54px] w-full border px-3 "
+                placeholder="Mot de passe"
+              />
+              {error.password && (
+                <p className="text-red-800">{error.password?.message}</p>
+              )}
+            </label>
           </div>
           <div className="mt-[24px] flex justify-between">
             <span className="md:text-[16px] ">Mot de passe oublié ?</span>
@@ -158,7 +168,7 @@ const SignUp = ({
     resolver: zodResolver(UserSchema),
   })
 
-  console.log(createUserForm.formState.errors)
+  const error = createUserForm.formState.errors
 
   return (
     <main className="grid justify-center items-center place-items-center mb-[528px] mt-[189px] ">
@@ -176,24 +186,39 @@ const SignUp = ({
       >
         <div>
           <div className="flex flex-col gap-y-[24px] ">
-            <input
-              {...createUserForm.register('name')}
-              type="text"
-              className="md:w-[517px] h-[54px] w-full border px-3 "
-              placeholder="Nom complet"
-            />
-            <input
-              {...createUserForm.register('email')}
-              type="text"
-              className="md:w-[517px] h-[54px] w-full border px-3 "
-              placeholder="Adresse e-mail"
-            />
-            <input
-              {...createUserForm.register('password')}
-              type="text"
-              className="md:w-[517px] h-[54px] w-full border px-3 "
-              placeholder="Mot de passe"
-            />
+            <label htmlFor="">
+              <input
+                {...createUserForm.register('name')}
+                type="text"
+                className="md:w-[517px] h-[54px] w-full border px-3 "
+                placeholder="Nom complet"
+              />
+              {error.name && (
+                <p className="text-red-800">{error.name.message}</p>
+              )}
+            </label>
+            <label htmlFor="">
+              <input
+                {...createUserForm.register('email')}
+                type="text"
+                className="md:w-[517px] h-[54px] w-full border px-3 "
+                placeholder="Adresse e-mail"
+              />
+              {error.email && (
+                <p className="text-red-800">{error.email.message}</p>
+              )}
+            </label>
+            <label htmlFor="">
+              <input
+                {...createUserForm.register('password')}
+                type="text"
+                className="md:w-[517px] h-[54px] w-full border px-3 "
+                placeholder="Mot de passe"
+              />
+              {error.password && (
+                <p className="text-red-800">{error.password.message}</p>
+              )}
+            </label>
           </div>
           <div className="mt-[24px] flex justify-end">
             <span

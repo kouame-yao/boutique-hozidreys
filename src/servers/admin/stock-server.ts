@@ -5,8 +5,6 @@ import { stockMouvementSchema } from '#/schema'
 import {
   allStock,
   createStock,
-  deleteStock,
-  updateStock,
 } from '#/services/admin/stock-service'
 import { Logger } from '#/utils/initialiseLogger'
 import { createServerFn } from '@tanstack/react-start'
@@ -36,30 +34,4 @@ const allStockFn = createServerFn({ method: 'GET' }).handler(async () => {
   }
 })
 
-const updateStockFn = createServerFn({ method: 'POST' })
-  .validator((data: Partial<stockMouvementType>) =>
-    validatorSchema(stockMouvementSchema.partial(), data),
-  )
-  .handler(async ({ data }) => {
-    try {
-      const editDoc = await updateStock(data)
-      console.log(editDoc)
-    } catch (error) {
-      console.log(`Erreur detecter : ${error}`)
-      throw error
-    }
-  })
-
-const deleteStockFn = createServerFn({ method: 'POST' })
-  .validator((data: string) => data)
-  .handler(async ({ data }) => {
-    try {
-      const editDoc = await deleteStock(data)
-      console.log(editDoc)
-    } catch (error) {
-      console.log(`Erreur detecter : ${error}`)
-      throw error
-    }
-  })
-
-export { allStockFn, createStockFn, deleteStockFn, updateStockFn }
+export { allStockFn, createStockFn }

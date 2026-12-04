@@ -18,19 +18,17 @@ export const Route = createFileRoute('/_app')({
 
 function RouteComponent() {
   const [openMenuMobile, setMenuMobile] = useState(false)
-  // const { user, isloading } = useAuth()
+  const { user } = useAuth()
 
-  // if (user && isloading) {
-  //   return (
-  //     <div className=" flex justify-center h-screen items-center mx-auto w-screen">
-  //       <div className="loading loading-xl loading-spinner" />
-  //     </div>
-  //   )
-  // }
 
   return (
     <main className="relative">
-      {openMenuMobile && <MenuMobile setOpenMenuMobil={setMenuMobile} />}
+      {openMenuMobile && (
+        <MenuMobile
+          hasAuthenticatedUser={Boolean(user)}
+          setOpenMenuMobil={setMenuMobile}
+        />
+      )}
       <section className="inline-block m-6 md:mx-[167px] md:my-[29px] ">
         <NavBar setOpenMenuMobil={setMenuMobile} />
         <Outlet />
@@ -44,8 +42,10 @@ function RouteComponent() {
 }
 
 const MenuMobile = ({
+  hasAuthenticatedUser,
   setOpenMenuMobil,
 }: {
+  hasAuthenticatedUser: boolean
   setOpenMenuMobil: (value: boolean) => void
 }) => {
   return (
@@ -65,6 +65,16 @@ const MenuMobile = ({
       >
         BOUTIQUE
       </Link>
+
+      {hasAuthenticatedUser && (
+        <Link
+          onClick={() => setOpenMenuMobil(false)}
+          className="block p-4 border-b"
+          to="/orders"
+        >
+          COMMANDES
+        </Link>
+      )}
 
       <Link
         onClick={() => setOpenMenuMobil(false)}

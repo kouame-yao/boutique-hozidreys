@@ -75,7 +75,7 @@ export const stockMouvementSchema = z
     updated_at: z.date().optional(),
   })
   .superRefine((data, ctx) => {
-    if (data.type === 'Retrait' && data.description === '') {
+    if (data.type === 'Retrait' && !data.description?.trim()) {
       ctx.addIssue({
         code: 'custom',
         path: ['description'],

@@ -1,4 +1,6 @@
+import ShoopingIcon from '#/components/icons/ShoopingIcon'
 import type { productType } from '#/schema'
+import { toast } from 'sonner'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
@@ -33,6 +35,13 @@ export const useStoreCart = create<producStateProps>()(
         set(({ cart }) => {
           const existe = cart.find((prod) => prod.productId === value.productId)
           if (existe) {
+            toast.success('+1 QTe ajouter au parnier', {
+              description: (
+                <div className="text-blue-400">
+                  Produit déjà dans le parnier
+                </div>
+              ),
+            })
             return {
               cart: cart.map((prod) =>
                 prod.productId === value.productId
@@ -41,6 +50,9 @@ export const useStoreCart = create<producStateProps>()(
               ),
             }
           }
+          toast.success('Produit ajouter au parnier', {
+            description: <ShoopingIcon />,
+          })
           return { cart: [...cart, { ...value, quantity: 1 }] }
         })
       },
@@ -64,8 +76,11 @@ export const useStoreCart = create<producStateProps>()(
         return cart
           .map((prod) => {
             return product.reduce((sum, el) => {
-              const price =
-                el.promotionalPrice === 0 ? el.price : el.promotionalPrice
+                const promotionalPrice = el.promotionalPrice ?? 0
+                const price =
+                  promotionalPrice > 0 && promotionalPrice < el.price
+                    ? promotionalPrice
+                    : el.price
               return el.id === prod.productId
                 ? Number(price) * Number(prod.quantity)
                 : sum

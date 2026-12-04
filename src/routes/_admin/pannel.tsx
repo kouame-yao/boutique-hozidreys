@@ -11,6 +11,7 @@ export const Route = createFileRoute('/_admin/pannel')({
       admin: typeof search.admin === 'string' ? search.admin : '',
     }
   },
+
   component: Pannel,
 })
 

@@ -1,57 +1,136 @@
-import {
-  ArrowUpRight,
-  Boxes,
-  CircleDollarSign,
-  ClipboardList,
-  Users,
-} from 'lucide-react'
-import { AdminPageHeader, StatusBadge } from './AdminShared'
-
-const weeklySales = [
-  { day: 'Lun', value: 42 },
-  { day: 'Mar', value: 68 },
-  { day: 'Mer', value: 52 },
-  { day: 'Jeu', value: 84 },
-  { day: 'Ven', value: 61 },
-  { day: 'Sam', value: 100 },
-  { day: 'Dim', value: 76 },
-]
+import { useAllCommande } from '#/hook/admin-query-hook/commande'
+import { useAllProd } from '#/hook/admin-query-hook/product'
+import { useAllCat } from '#/hook/admin-query-hook/categorie'
+import { useAuth } from '#/hook/auth'
+import type { commandeType } from '#/schema'
+import { ArrowUpRight, Boxes, CircleDollarSign, ClipboardList, Users } from 'lucide-react'
+import { formatPrice } from './adminData'
+import { AdminPageHeader, EmptyState, StatusBadge } from './AdminShared'
+import { formatDate } from '#/utils/FormatDate'
 
 export default function Dashboad() {
+  const ordersQuery = useAllCommande()
+  const productsQuery = useAllProd()
+  const categoriesQuery = useAllCat()
+  const { user } = useAuth()
+  const orders = ordersQuery.data ?? []
+  const products = productsQuery.data ?? []
+  const categories = categoriesQuery.data ?? []
+  const salesOrders = orders.filter((order) => order.status !== 'Annulée')
+  const revenue = salesOrders.reduce((sum, order) => sum + order.amount, 0)
+  const customers = new Set(
+    orders.map((order) => order.customer.trim().toLocaleLowerCase()),
+  )
+  const stockValue = products.reduce(
+    (sum, product) => sum + product.price * (product.stock ?? 0),
+    0,
+  )
+  const latestOrders = [...orders].sort(
+    (first, second) => getOrderTime(second) - getOrderTime(first),
+  ).slice(0, 5)
+
+  const weeklySales = Array.from({ length: 7 }, (_, index) => {
+    const date = new Date()
+    date.setHours(0, 0, 0, 0)
+    date.setDate(date.getDate() - (6 - index))
+    const nextDay = new Date(date)
+    nextDay.setDate(nextDay.getDate() + 1)
+    const value = salesOrders
+      .filter((order) => {
+        const time = getOrderTime(order)
+        return time >= date.getTime() && time < nextDay.getTime()
+      })
+      .reduce((sum, order) => sum + order.amount, 0)
+    return {
+      day: date.toLocaleDateString('fr-FR', { weekday: 'short' }),
+      value,
+    }
+  })
+  const maxSales = Math.max(...weeklySales.map(({ value }) => value), 1)
+
+  const topProducts = new Map<string, { name: string; sold: number; price: number }>()
+  for (const order of salesOrders) {
+    for (const item of order.items) {
+      const current = topProducts.get(item.productId)
+      const product = products.find(({ id }) => id === item.productId)
+      topProducts.set(item.productId, {
+        name: item.productName || product?.name || 'Produit supprimé',
+        sold: (current?.sold ?? 0) + item.quantity,
+        price: product?.promotionalPrice || product?.price || 0,
+      })
+    }
+  }
+  const bestSellers = [...topProducts.values()]
+    .sort((first, second) => second.sold - first.sold)
+    .slice(0, 3)
+
+  const isLoading =
+    ordersQuery.isPending || productsQuery.isPending || categoriesQuery.isPending
+  const hasError =
+    ordersQuery.isError || productsQuery.isError || categoriesQuery.isError
+
   return (
     <div className="space-y-7">
       <AdminPageHeader
-        eyebrow="MARDI 27 OCTOBRE 2026"
-        title="Bonjour, Awa 👋"
-        description="Voici ce qui se passe dans votre boutique aujourd’hui."
+        eyebrow={new Intl.DateTimeFormat('fr-FR', {
+          dateStyle: 'full',
+        }).format(new Date())}
+        title={`Bonjour, ${user?.name ?? 'administrateur'}`}
+        description="Voici les données actuelles de votre boutique."
       />
+      {hasError && (
+        <p role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-700">
+          Certaines données du tableau de bord n’ont pas pu être chargées.
+        </p>
+      )}
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <SummaryCard label="Chiffre d’affaires" value="1 250 000 FCFA" icon={<CircleDollarSign />} />
-        <SummaryCard label="Commandes" value="24" icon={<ClipboardList />} />
-        <SummaryCard label="Produits en boutique" value="18" icon={<Boxes />} />
-        <SummaryCard label="Clientes" value="16" icon={<Users />} />
+        <SummaryCard
+          label="Chiffre d’affaires"
+          value={isLoading ? '…' : formatPrice(revenue)}
+          icon={<CircleDollarSign />}
+        />
+        <SummaryCard
+          label="Commandes"
+          value={isLoading ? '…' : String(orders.length)}
+          icon={<ClipboardList />}
+        />
+        <SummaryCard
+          label="Produits en boutique"
+          value={isLoading ? '…' : String(products.length)}
+          icon={<Boxes />}
+        />
+        <SummaryCard
+          label="Clientes"
+          value={isLoading ? '…' : String(customers.size)}
+          icon={<Users />}
+        />
       </section>
       <section className="grid gap-5 xl:grid-cols-[1.55fr_1fr]">
         <div className="rounded-2xl border border-[#eee8e2] bg-white p-5 sm:p-6">
           <div className="mb-7">
             <h2 className="text-lg font-semibold text-[#302724]">
-              Ventes de la semaine
+              Chiffre d’affaires des 7 derniers jours
             </h2>
             <p className="mt-1 text-sm text-[#8d817a]">
-              Une belle progression par rapport à la semaine dernière
+              {formatPrice(weeklySales.reduce((sum, day) => sum + day.value, 0))}
             </p>
           </div>
           <div className="flex h-52 items-end justify-between gap-3 border-b border-[#f0ebe6] px-1">
-            {weeklySales.map(({ day, value }) => (
+            {weeklySales.map(({ day, value }, index) => (
               <div
-                key={day}
+                key={`${day}-${index}`}
+                title={`${day} : ${formatPrice(value)}`}
                 className="flex h-full flex-1 flex-col items-center justify-end gap-2"
               >
                 <div
                   className="w-full max-w-10 rounded-t-lg bg-[#c6a18f]"
-                  style={{ height: `${value}%` }}
+                  style={{
+                    height: `${value ? Math.max((value / maxSales) * 100, 3) : 0}%`,
+                  }}
                 />
-                <span className="pb-2 text-xs text-[#8d817a]">{day}</span>
+                <span className="pb-2 text-xs capitalize text-[#8d817a]">
+                  {day}
+                </span>
               </div>
             ))}
           </div>
@@ -60,54 +139,104 @@ export default function Dashboad() {
           <h2 className="mb-5 text-lg font-semibold text-[#302724]">
             Meilleures ventes
           </h2>
-          <div className="space-y-4">
-            <ProductSummary rank="01" name="Crème hydratante au karité" sold="32 vendus" price="12 500 FCFA" />
-            <ProductSummary rank="02" name="Huile de coco naturelle" sold="24 vendus" price="8 000 FCFA" />
-            <ProductSummary rank="03" name="Savon noir traditionnel" sold="18 vendus" price="5 000 FCFA" />
-          </div>
+          {bestSellers.length ? (
+            <div className="space-y-4">
+              {bestSellers.map((product, index) => (
+                <ProductSummary
+                  key={product.name}
+                  rank={String(index + 1).padStart(2, '0')}
+                  name={product.name}
+                  sold={`${product.sold} vendu${product.sold > 1 ? 's' : ''}`}
+                  price={formatPrice(product.price)}
+                />
+              ))}
+            </div>
+          ) : (
+            <EmptyState>Aucune vente enregistrée pour le moment.</EmptyState>
+          )}
         </div>
       </section>
-      <section className="overflow-hidden rounded-2xl border border-[#eee8e2] bg-white">
-        <div className="px-5 py-5 sm:px-6">
-          <h2 className="text-lg font-semibold text-[#302724]">
-            Commandes récentes
-          </h2>
-          <p className="mt-1 text-sm text-[#8d817a]">
-            Suivez les dernières commandes de la boutique
-          </p>
+      <section className="grid gap-5 xl:grid-cols-[1.55fr_1fr]">
+        <div className="overflow-hidden rounded-2xl border border-[#eee8e2] bg-white">
+          <div className="px-5 py-5 sm:px-6">
+            <h2 className="text-lg font-semibold text-[#302724]">
+              Commandes récentes
+            </h2>
+            <p className="mt-1 text-sm text-[#8d817a]">
+              Dernières commandes enregistrées
+            </p>
+          </div>
+          {latestOrders.length ? (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[650px] text-left text-sm">
+                <thead className="bg-[#faf8f6] text-xs uppercase tracking-wide text-[#8d817a]">
+                  <tr>
+                    <th className="px-6 py-3 font-medium">Cliente</th>
+                    <th className="px-6 py-3 font-medium">Date</th>
+                    <th className="px-6 py-3 font-medium">Montant</th>
+                    <th className="px-6 py-3 font-medium">Statut</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#f3efeb]">
+                  {latestOrders.map((order) => (
+                    <tr key={order.id}>
+                      <td className="px-6 py-4 font-medium text-[#302724]">
+                        {order.customer}
+                      </td>
+                      <td className="px-6 py-4 text-[#8d817a]">
+                        {formatDate(order.created_at)}
+                      </td>
+                      <td className="px-6 py-4 font-medium text-[#302724]">
+                        {formatPrice(order.amount)}
+                      </td>
+                      <td className="px-6 py-4">
+                        <StatusBadge status={order.status} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="px-5 pb-5">
+              <EmptyState>
+                {isLoading ? 'Chargement des commandes…' : 'Aucune commande enregistrée.'}
+              </EmptyState>
+            </div>
+          )}
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[650px] text-left text-sm">
-            <thead className="bg-[#faf8f6] text-xs uppercase tracking-wide text-[#8d817a]">
-              <tr>
-                <th className="px-6 py-3 font-medium">Commande</th>
-                <th className="px-6 py-3 font-medium">Cliente</th>
-                <th className="px-6 py-3 font-medium">Date</th>
-                <th className="px-6 py-3 font-medium">Montant</th>
-                <th className="px-6 py-3 font-medium">Statut</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#f3efeb]">
-              <tr>
-                <td className="px-6 py-4 font-medium text-[#302724]">CMD-1024</td>
-                <td className="px-6 py-4 text-[#625650]">Aminata K.</td>
-                <td className="px-6 py-4 text-[#8d817a]">27 oct. 2026</td>
-                <td className="px-6 py-4 font-medium text-[#302724]">35 500 FCFA</td>
-                <td className="px-6 py-4"><StatusBadge status="Nouvelle" /></td>
-              </tr>
-              <tr>
-                <td className="px-6 py-4 font-medium text-[#302724]">CMD-1023</td>
-                <td className="px-6 py-4 text-[#625650]">Fatou D.</td>
-                <td className="px-6 py-4 text-[#8d817a]">26 oct. 2026</td>
-                <td className="px-6 py-4 font-medium text-[#302724]">21 000 FCFA</td>
-                <td className="px-6 py-4"><StatusBadge status="En préparation" /></td>
-              </tr>
-            </tbody>
-          </table>
+        <div className="rounded-2xl border border-[#eee8e2] bg-white p-5 sm:p-6">
+          <h2 className="text-lg font-semibold text-[#302724]">
+            État du catalogue
+          </h2>
+          <dl className="mt-5 space-y-4">
+            <Metric label="Catégories" value={String(categories.length)} />
+            <Metric
+              label="Valeur du stock"
+              value={formatPrice(stockValue)}
+            />
+            <Metric
+              label="Produits en stock bas"
+              value={String(
+                products.filter(
+                  (product) =>
+                    (product.stock ?? 0) <= (product.lowStockThreshold ?? 5),
+                ).length,
+              )}
+            />
+          </dl>
         </div>
       </section>
     </div>
   )
+}
+
+function getOrderTime(order: commandeType) {
+  const createdAt = order.created_at
+  if (!createdAt) return 0
+  const time =
+    createdAt instanceof Date ? createdAt.getTime() : new Date(createdAt).getTime()
+  return Number.isNaN(time) ? 0 : time
 }
 
 function SummaryCard({
@@ -132,7 +261,7 @@ function SummaryCard({
       </div>
       <p className="mt-4 flex items-center gap-1 text-xs text-[#71836d]">
         <ArrowUpRight size={14} />
-        Comparé au mois dernier
+        Données enregistrées
       </p>
     </article>
   )
@@ -159,6 +288,15 @@ function ProductSummary({
         <p className="mt-1 text-xs text-[#8d817a]">{sold}</p>
       </div>
       <span className="text-sm font-semibold text-[#302724]">{price}</span>
+    </div>
+  )
+}
+
+function Metric({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-center justify-between border-b border-[#f3efeb] pb-3 last:border-0">
+      <dt className="text-sm text-[#8d817a]">{label}</dt>
+      <dd className="text-sm font-semibold text-[#302724]">{value}</dd>
     </div>
   )
 }

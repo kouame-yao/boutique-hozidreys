@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { AdminOrder } from './adminData'
+import type { commandeType } from '#/schema'
 
 export function AdminPageHeader({
   eyebrow,
@@ -30,8 +30,8 @@ export function AdminPageHeader({
   )
 }
 
-export function StatusBadge({ status }: { status: AdminOrder['status'] }) {
-  const styles: Record<AdminOrder['status'], string> = {
+export function StatusBadge({ status }: { status: commandeType['status'] }) {
+  const styles: Record<commandeType['status'], string> = {
     Nouvelle: 'bg-[#f3eefe] text-[#8162a5]',
     Livrée: 'bg-[#edf4eb] text-[#5b7655]',
     'En préparation': 'bg-[#fbf2df] text-[#9a7436]',

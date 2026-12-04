@@ -45,7 +45,13 @@ export default function NavBar({
   return (
     <nav className="mb-[60px] ">
       <section className="flex items-center justify-between mb-4">
-        <img src={logo} alt="Hozidreys Cosmétique" width={180} height={50} />
+        <Link
+          to="/"
+          aria-label="Retour à l’accueil"
+          className="shrink-0 rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#a87968]"
+        >
+          <img src={logo} alt="Hozidreys Cosmétique" width={180} height={50} />
+        </Link>
         <div className="md:flex items-center gap-x-[22px]  hidden ">
           <Link to="/" activeProps={{ className: 'underline' }}>
             ACCUEIL

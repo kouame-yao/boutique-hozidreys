@@ -2,16 +2,7 @@ import { db } from '#/config/firebase'
 import { ErrorServer } from '#/middlewares/validator'
 import type { stockMouvementType } from '#/schema'
 import type { DocumentData, DocumentReference } from 'firebase/firestore'
-import {
-  addDoc,
-  collection,
-  deleteDoc,
-  doc,
-  getDoc,
-  getDocs,
-  Timestamp,
-  updateDoc,
-} from 'firebase/firestore'
+import { addDoc, collection, getDocs, Timestamp } from 'firebase/firestore'
 
 const collections = 'AdminStockMovement' as const
 
@@ -47,28 +38,4 @@ const allStock = async (): Promise<stockMouvementType[]> => {
   return table
 }
 
-const updateStock = async (data: Partial<stockMouvementType>) => {
-  if (!data.id) {
-    throw new ErrorServer('Identifiant manquant', 400)
-  }
-  const washingtonRef = doc(db, collections, data.id)
-  const playsolder: Partial<stockMouvementType> = {
-    ...data,
-  }
-  return await updateDoc(washingtonRef, playsolder)
-}
-
-const deleteStock = async (docId: string) => {
-  if (!docId) {
-    throw new ErrorServer('Identifiant manquant', 400)
-  }
-  const docRef = doc(db, collections, docId)
-  const docSnap = await getDoc(docRef)
-
-  if (!docSnap.exists()) {
-    throw new ErrorServer('Document inexistant', 400)
-  }
-
-  return await deleteDoc(docRef)
-}
-export { allStock, createStock, deleteStock, updateStock }
+export { allStock, createStock }

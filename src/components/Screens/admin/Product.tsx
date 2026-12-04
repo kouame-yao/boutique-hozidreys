@@ -1,5 +1,7 @@
 import DeleteDialog from '#/components/DeleteDialog'
+import ProductImage from '#/components/ProductImage'
 import { useAllCat } from '#/hook/admin-query-hook/categorie'
+import { useAllCommande } from '#/hook/admin-query-hook/commande'
 import {
   useAllProd,
   useDeleteProd,
@@ -20,11 +22,14 @@ export default function Product({
   setPageLayout: (value: AdminPage) => void
 }) {
   const [fieldValue, setFieldValue] = useState({
-    seachInput: '',
-    seachSelect: '',
+    searchInput: '',
+    searchCategory: '',
   })
 
   const [productItems, setProductItems] = useState<productType | null>(null)
+  const [productToDelete, setProductToDelete] = useState<productType | null>(
+    null,
+  )
   const [isOpenDetail, setIsOpenDetail] = useState<boolean>(false)
   const [isOpenEdit, setIsOpentEdit] = useState<boolean>(false)
 
@@ -34,6 +39,20 @@ export default function Product({
   const deleteProductMutation = useDeleteProd()
   const allCategorieQuery = useAllCat()
   const dataCategorieQuery = allCategorieQuery.data ?? []
+  const allOrdersQuery = useAllCommande()
+  const soldByProduct = useMemo(() => {
+    const sold = new Map<string, number>()
+    for (const order of allOrdersQuery.data ?? []) {
+      if (order.status === 'Annulée') continue
+      for (const item of order.items) {
+        sold.set(
+          item.productId,
+          (sold.get(item.productId) ?? 0) + item.quantity,
+        )
+      }
+    }
+    return sold
+  }, [allOrdersQuery.data])
   const arraySelect = dataCategorieQuery.map((cat) => {
     return {
       name: cat.name,
@@ -42,19 +61,21 @@ export default function Product({
   })
 
   const productFilter = useMemo(() => {
-    return dataProductQuery.filter((cat) => {
-      if (fieldValue.seachInput)
-        return cat.name
-          .toLocaleLowerCase()
-          .includes(fieldValue.seachInput.toLocaleLowerCase())
-      if (fieldValue.seachSelect)
-        return cat.category
-          .toLocaleLowerCase()
-          .includes(fieldValue.seachSelect.toLocaleLowerCase())
-
-      return cat
-    })
-  }, [dataProductQuery, fieldValue])
+    const searchTerm = fieldValue.searchInput.trim().toLocaleLowerCase()
+    return dataProductQuery
+      .filter((product) => {
+        const matchesName =
+          !searchTerm || product.name.toLocaleLowerCase().includes(searchTerm)
+        const matchesCategory =
+          !fieldValue.searchCategory ||
+          product.category === fieldValue.searchCategory
+        return matchesName && matchesCategory
+      })
+      .map((product) => ({
+        ...product,
+        sold: product.id ? (soldByProduct.get(product.id) ?? 0) : 0,
+      }))
+  }, [dataProductQuery, fieldValue, soldByProduct])
 
   const onOpenDetail = (productItem: productType) => {
     setIsOpenDetail(true)
@@ -65,23 +86,26 @@ export default function Product({
     setProductItems(productItem)
   }
 
-  const onsubmitUpdateProduct = (data: Partial<productType>) => {
-    updateProductMutation.mutate(data, {
-      onSuccess: () => {
-        toast.success('Produit modifier avec succès')
-        setIsOpentEdit(false)
-      },
-      onError: (error) => {
-        console.log(error)
-        toast.error('Une erreur est survenue')
-      },
-    })
+  const onsubmitUpdateProduct = async (data: Partial<productType>) => {
+    try {
+      await updateProductMutation.mutateAsync(data)
+      toast.success('Produit modifié avec succès')
+      setIsOpentEdit(false)
+      setProductItems(null)
+      return true
+    } catch (error) {
+      toast.error('Impossible de modifier le produit.', {
+        description:
+          error instanceof Error ? error.message : 'Erreur inconnue.',
+      })
+      return false
+    }
   }
   const onsubmitDeleteProduct = (id: string) => {
     deleteProductMutation.mutate(id, {
       onSuccess: () => {
         toast.success('Produit supprimer avec succès')
-        setIsOpentEdit(false)
+        setProductToDelete(null)
       },
       onError: (error) => {
         toast.error('Une erreur est survenue', { description: error.message })
@@ -113,9 +137,9 @@ export default function Product({
               className="absolute left-3 top-1/2 -translate-y-1/2 text-[#a99c94]"
             />
             <input
-              value={fieldValue.seachInput}
+              value={fieldValue.searchInput}
               onChange={(e) =>
-                setFieldValue({ ...fieldValue, seachInput: e.target.value })
+                setFieldValue({ ...fieldValue, searchInput: e.target.value })
               }
               aria-label="Rechercher un produit"
               placeholder="Rechercher un produit..."
@@ -123,8 +147,12 @@ export default function Product({
             />
           </div>
           <select
+            value={fieldValue.searchCategory}
             onChange={(e) =>
-              setFieldValue({ ...fieldValue, seachSelect: e.target.value })
+              setFieldValue({
+                ...fieldValue,
+                searchCategory: e.target.value,
+              })
             }
             aria-label="Filtrer par catégorie"
             className="rounded-xl border border-[#eee8e2] bg-white px-3 py-2.5 text-sm text-[#625650]"
@@ -151,38 +179,69 @@ export default function Product({
               </tr>
             </thead>
             <tbody className="divide-y divide-[#f3efeb]">
-              {productFilter.map((prod) => {
-                return (
-                  <ProductRow
-                    key={prod.id}
-                    product={prod}
-                    onOpenDetail={onOpenDetail}
-                    onOpenEdit={onOpenEdit}
-                    onDelete={onsubmitDeleteProduct}
-                    isloading={deleteProductMutation.isPending}
-                  />
-                )
-              })}
+              {productFilter.map((prod) => (
+                <ProductRow
+                  key={prod.id}
+                  product={prod}
+                  categories={dataCategorieQuery}
+                  onOpenDetail={onOpenDetail}
+                  onOpenEdit={onOpenEdit}
+                  onDelete={() => setProductToDelete(prod)}
+                />
+              ))}
             </tbody>
           </table>
         </div>
         <p className="border-t border-[#f3efeb] px-5 py-3 text-xs text-[#8d817a]">
-          {dataProductQuery.length} produits affichés · Exemple d’interface
+          {productFilter.length} produit{productFilter.length > 1 ? 's' : ''}{' '}
+          affiché{productFilter.length > 1 ? 's' : ''}
         </p>
       </section>
-      {isOpenDetail && (
+      {allProductQuery.isPending && (
+        <p className="text-sm text-[#8d817a]">Chargement des produits…</p>
+      )}
+      {allProductQuery.isError && (
+        <p role="alert" className="text-sm text-red-700">
+          Impossible de charger les produits : {allProductQuery.error.message}
+        </p>
+      )}
+      {allOrdersQuery.isError && (
+        <p role="alert" className="text-sm text-red-700">
+          Les quantités vendues n’ont pas pu être chargées.
+        </p>
+      )}
+      {!allProductQuery.isPending && productFilter.length === 0 && (
+        <p className="text-sm text-[#8d817a]">
+          {dataProductQuery.length
+            ? 'Aucun produit ne correspond à ces filtres.'
+            : 'Aucun produit dans le catalogue.'}
+        </p>
+      )}
+      {isOpenDetail && productItems && (
         <ProductDetails
           productItems={productItems}
           setIsOpenDetail={setIsOpenDetail}
           setIsOpentEdit={setIsOpentEdit}
         />
       )}
-      {isOpenEdit && (
+      {isOpenEdit && productItems && (
         <ProductEditor
           productItems={productItems}
           setIsOpentEdit={setIsOpentEdit}
           onUpdateProduct={onsubmitUpdateProduct}
           isloading={updateProductMutation.isPending}
+        />
+      )}
+      {productToDelete && (
+        <DeleteDialog
+          isOpen
+          title="Supprimer le produit"
+          description={`Supprimer « ${productToDelete.name} » du catalogue ?`}
+          onConfirm={() => {
+            if (productToDelete.id) onsubmitDeleteProduct(productToDelete.id)
+          }}
+          onCancel={() => setProductToDelete(null)}
+          loading={deleteProductMutation.isPending}
         />
       )}
     </div>
@@ -191,55 +250,36 @@ export default function Product({
 
 function ProductRow({
   product,
+  categories,
   onOpenEdit,
   onOpenDetail,
   onDelete,
-  isloading,
 }: {
   product: productType
+  categories: { id?: string; name: string }[]
   onOpenEdit: (value: productType) => void
   onOpenDetail: (value: productType) => void
-  onDelete: (value: string) => void
-  isloading: boolean
+  onDelete: () => void
 }) {
-  const allCategorieQuery = useAllCat()
-  const dataCategorieQuery = allCategorieQuery.data ?? []
-  const [isOpenDeleteAlert, setOpenDeleteAlert] = useState(false)
-  const confirmDelete = () => {
-    onDelete(product.id as string)
-  }
-  if (isOpenDeleteAlert) {
-    return (
-      <DeleteDialog
-        onConfirm={confirmDelete}
-        isOpen={isOpenDeleteAlert}
-        onCancel={setOpenDeleteAlert}
-        loading={isloading}
-      />
-    )
-  }
-
   return (
     <tr>
       <td className="px-5 py-4">
         <div className="flex items-center gap-3">
           <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#f7f0eb] text-lg">
-            {!product.images?.length ? (
-              <>✨</>
-            ) : (
-              <img
-                src={product.images[0]}
-                className="flex size-11 object-cover items-center justify-center rounded-xl"
-                alt=""
-              />
-            )}
+            <ProductImage
+              src={product.images?.[0]}
+              alt={product.name}
+              width={160}
+              className="size-11 rounded-xl object-contain p-1"
+            />
           </div>
           <span className="font-medium text-[#302724]">{product.name}</span>
         </div>
       </td>
       <td className="px-5 py-4 text-[#8d817a]">{product.sku}</td>
       <td className="px-5 py-4 text-[#625650]">
-        {dataCategorieQuery.find((cat) => cat.id === product.category)?.name}
+        {categories.find((cat) => cat.id === product.category)?.name ??
+          'Sans catégorie'}
       </td>
       <td className="px-5 py-4 font-medium text-[#302724]">
         {formatPrice(product.price)}
@@ -251,7 +291,7 @@ function ProductRow({
           <button
             onClick={() => onOpenDetail(product)}
             type="button"
-            aria-label={`Voir ${name}`}
+            aria-label={`Voir ${product.name}`}
             className="rounded-lg p-2 text-[#71655e] hover:bg-[#faf8f6]"
           >
             <Eye size={16} />
@@ -259,15 +299,15 @@ function ProductRow({
           <button
             onClick={() => onOpenEdit(product)}
             type="button"
-            aria-label={`Modifier ${name}`}
+            aria-label={`Modifier ${product.name}`}
             className="rounded-lg p-2 text-[#71655e] hover:bg-[#f7f0eb]"
           >
             <Pencil size={16} />
           </button>
           <button
-            onClick={() => setOpenDeleteAlert(true)}
+            onClick={onDelete}
             type="button"
-            aria-label={`Supprimer ${name}`}
+            aria-label={`Supprimer ${product.name}`}
             className="rounded-lg p-2 text-[#a99c94] hover:bg-[#fbefed] hover:text-[#b05d54]"
           >
             <Trash2 size={16} />

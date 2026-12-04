@@ -62,8 +62,8 @@ const CollectionBody = ({ productData }: { productData: productType[] }) => {
         </p>
       </section>
       {/* carde section */}
-      <section className="px-[30px] ">
-        <CardProduct view="col-5" data={productData} />
+      <section className="w-full">
+        <CardProduct view="col-5" data={productData} mobileTwoColumns />
       </section>
     </main>
   )
@@ -79,8 +79,8 @@ const BestSellerBody = ({ productData }: { productData: productType[] }) => {
         </p>
       </section>
       {/* carde section */}
-      <section className="px-[30px]">
-        <CardProduct view="col-4" data={productData} />
+      <section className="w-full">
+        <CardProduct view="col-4" data={productData} mobileTwoColumns />
       </section>
     </main>
   )

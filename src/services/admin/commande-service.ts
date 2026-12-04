@@ -3,17 +3,17 @@ import { ErrorServer } from '#/middlewares/validator'
 import type { commandeType } from '#/schema'
 import type { DocumentData, DocumentReference } from 'firebase/firestore'
 import {
-  addDoc,
   collection,
-  deleteDoc,
   doc,
   getDoc,
   getDocs,
+  runTransaction,
   Timestamp,
-  updateDoc,
+  writeBatch,
 } from 'firebase/firestore'
 
 const collections = 'AdminOrders' as const
+const stockCollection = 'AdminStockMovement' as const
 
 const createOrder = async (
   data: commandeType,
@@ -22,12 +22,38 @@ const createOrder = async (
     throw new ErrorServer('Id manquant', 400)
   }
 
-  const createdAt = data.created_at ?? new Date()
+  if (
+    data.items.some(
+      ({ quantity }) => !Number.isInteger(quantity) || quantity <= 0,
+    )
+  ) {
+    throw new ErrorServer('Quantité de commande invalide', 400)
+  }
 
-  return await addDoc(collection(db, collections), {
+  const createdAt = data.created_at ?? new Date()
+  const orderRef = doc(collection(db, collections))
+  const batch = writeBatch(db)
+
+  batch.set(orderRef, {
     ...data,
     created_at: createdAt,
   })
+
+  for (const item of data.items) {
+    const stockRef = doc(collection(db, stockCollection))
+    batch.set(stockRef, {
+      author: data.author,
+      productId: item.productId,
+      productName: item.productName,
+      type: 'Retrait',
+      quantity: item.quantity,
+      description: `Déduction liée à la commande ${orderRef.id}`,
+      created_at: createdAt,
+    })
+  }
+
+  await batch.commit()
+  return orderRef
 }
 
 const allOrder = async (): Promise<commandeType[]> => {
@@ -64,22 +90,101 @@ const updateOrder = async (data: Partial<commandeType>) => {
   if (!data.id) {
     throw new ErrorServer('Identifiant manquant', 400)
   }
-  const washingtonRef = doc(db, collections, data.id)
+  const { id, ...updates } = data
+  if (Object.keys(updates).length === 0) {
+    throw new ErrorServer('Aucune modification fournie', 400)
+  }
 
-  return await updateDoc(washingtonRef, data)
+  const orderRef = doc(db, collections, id)
+  await runTransaction(db, async (transaction) => {
+    const orderSnapshot = await transaction.get(orderRef)
+    if (!orderSnapshot.exists()) {
+      throw new ErrorServer('Document inexistant', 400)
+    }
+
+    const existingOrder = orderSnapshot.data() as commandeType
+    if (
+      existingOrder.status === 'Livrée' &&
+      updates.status !== undefined &&
+      updates.status !== 'Livrée'
+    ) {
+      throw new ErrorServer(
+        'Une commande livrée ne peut plus changer de statut',
+        400,
+      )
+    }
+
+    const newStatus = updates.status ?? existingOrder.status
+    const shouldRestoreStock =
+      existingOrder.status !== 'Annulée' && newStatus === 'Annulée'
+    const shouldDeductStock =
+      existingOrder.status === 'Annulée' && newStatus !== 'Annulée'
+
+    if (shouldRestoreStock || shouldDeductStock) {
+      if (!existingOrder.author) {
+        throw new ErrorServer(
+          'Auteur de la commande manquant, impossible de mettre à jour le stock',
+          400,
+        )
+      }
+
+      const movementType = shouldRestoreStock ? 'Ajout' : 'Retrait'
+      for (const item of existingOrder.items) {
+        const stockRef = doc(collection(db, stockCollection))
+        transaction.set(stockRef, {
+          author: existingOrder.author,
+          productId: item.productId,
+          productName: item.productName,
+          type: movementType,
+          quantity: item.quantity,
+          description: `Mise à jour du stock suite au changement de statut de la commande ${id}`,
+          created_at: new Date(),
+        })
+      }
+    }
+
+    transaction.update(orderRef, updates)
+  })
+  return orderRef
 }
 
 const deleteOrder = async (docId: string) => {
   if (!docId) {
     throw new ErrorServer('Identifiant manquant', 400)
   }
-  const docRef = doc(db, collections, docId)
-  const docSnap = await getDoc(docRef)
+  const orderRef = doc(db, collections, docId)
+  const orderSnapshot = await getDoc(orderRef)
 
-  if (!docSnap.exists()) {
+  if (!orderSnapshot.exists()) {
     throw new ErrorServer('Document inexistant', 400)
   }
 
-  return await deleteDoc(docRef)
+  const order = orderSnapshot.data() as commandeType
+  const batch = writeBatch(db)
+  batch.delete(orderRef)
+
+  if (order.status !== 'Annulée') {
+    if (!order.author) {
+      throw new ErrorServer(
+        'Auteur de la commande manquant, impossible de mettre à jour le stock',
+        400,
+      )
+    }
+
+    for (const item of order.items) {
+      const stockRef = doc(collection(db, stockCollection))
+      batch.set(stockRef, {
+        author: order.author,
+        productId: item.productId,
+        productName: item.productName,
+        type: 'Ajout',
+        quantity: item.quantity,
+        description: `Retour au stock suite à la suppression de la commande ${docId}`,
+        created_at: new Date(),
+      })
+    }
+  }
+
+  await batch.commit()
 }
 export { allOrder, createOrder, deleteOrder, updateOrder }

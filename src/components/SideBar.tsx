@@ -1,4 +1,6 @@
 import type { AdminPage } from '#/hook/current-page-admin'
+import { useAuth } from '#/hook/auth'
+import { useLogoutUser } from '#/hook/login'
 import { Link, useNavigate } from '@tanstack/react-router'
 import {
   Bell,
@@ -17,6 +19,7 @@ import {
 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useState } from 'react'
+import { toast } from 'sonner'
 
 const navigationItems: {
   id: AdminPage
@@ -45,10 +48,30 @@ export default function SideBar({
 }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const navigate = useNavigate()
+  const logout = useLogoutUser()
+  const { user } = useAuth()
+  const initials =
+    user?.name
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase())
+      .join('') || 'U'
 
   function navigateTo(page: AdminPage) {
     setPageLayout(page)
     setMobileMenuOpen(false)
+  }
+
+  async function handleLogout() {
+    try {
+      await logout.mutateAsync()
+      await navigate({ to: '/login' })
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : 'La déconnexion a échoué.',
+      )
+    }
   }
 
   return (
@@ -129,7 +152,7 @@ export default function SideBar({
             Besoin d’un coup de main ?
           </p>
           <p className="mt-1 text-xs leading-5 text-[#8d817a]">
-            Votre espace de gestion est en mode démonstration.
+            Consultez vos ventes, vos produits et vos mouvements de stock.
           </p>
         </div>
       </aside>
@@ -149,7 +172,7 @@ export default function SideBar({
                 Espace administration
               </p>
               <p className="hidden text-xs text-[#8d817a] sm:block">
-                Hozidreys Cosmétique · Démonstration frontend
+                Hozidreys Cosmétique · Gestion de la boutique
               </p>
             </div>
           </div>
@@ -168,8 +191,12 @@ export default function SideBar({
               )}
             </button>
             <div className="hidden text-right lg:block">
-              <p className="text-sm font-medium text-[#302724]">Awa Diop</p>
-              <p className="text-xs text-[#8d817a]">Administratrice</p>
+              <p className="text-sm font-medium text-[#302724]">
+                {user?.name ?? 'Administrateur'}
+              </p>
+              <p className="text-xs text-[#8d817a]">
+                {user?.role === 'ADMIN' ? 'Administratrice' : 'Compte'}
+              </p>
             </div>
             <Link
               aria-label="Aller à mon profil"
@@ -179,7 +206,7 @@ export default function SideBar({
               className="inline-flex items-center gap-2 rounded-xl border border-[#eee8e2] p-1.5 text-xs font-medium text-[#625650] hover:bg-[#faf8f6] sm:px-3 sm:py-2"
             >
               <span className="flex size-5 items-center justify-center rounded-full bg-[#eadbd2] text-[9px] font-semibold text-[#805e50] sm:size-6">
-                AD
+                {initials}
               </span>
               <span className="hidden md:inline">Profil</span>
             </Link>
@@ -187,7 +214,8 @@ export default function SideBar({
               type="button"
               aria-label="Se déconnecter"
               title="Se déconnecter"
-              onClick={() => navigate({ to: '/login' })}
+              onClick={() => void handleLogout()}
+              disabled={logout.isPending}
               className="inline-flex items-center gap-2 rounded-xl border border-[#eee8e2] p-1.5 text-xs font-medium text-[#625650] transition hover:bg-[#fbefed] hover:text-[#ad625a] sm:px-3 sm:py-2"
             >
               <LogOut size={17} />

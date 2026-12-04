@@ -5,7 +5,7 @@ import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
 } from 'firebase/auth'
-import { doc, getDoc, setDoc } from 'firebase/firestore'
+import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore'
 
 const collectionUser = 'User'
 
@@ -42,4 +42,58 @@ const getCurrentUser = async (userId: string) => {
   return JSON.parse(JSON.stringify(docSnap.data()))
 }
 
-export { connectedUser, createUser, getCurrentUser }
+const saveMissingDeliveryDetails = async (
+  userId: string,
+  deliveryDetails: { tel: string; adresseLivraison: string },
+) => {
+  const userRef = doc(db, collectionUser, userId)
+  const userSnap = await getDoc(userRef)
+
+  if (!userSnap.exists()) {
+    throw new Error('No such document!')
+  }
+
+  const userData = userSnap.data()
+  const updates: { tel?: string; adresseLivraison?: string; update_At?: Date } =
+    {}
+
+  if (typeof userData.tel !== 'string' || !userData.tel.trim()) {
+    updates.tel = deliveryDetails.tel
+  }
+  if (
+    typeof userData.adresseLivraison !== 'string' ||
+    !userData.adresseLivraison.trim()
+  ) {
+    updates.adresseLivraison = deliveryDetails.adresseLivraison
+  }
+
+  if (Object.keys(updates).length === 0) return false
+
+  updates.update_At = new Date()
+  await updateDoc(userRef, updates)
+  return true
+}
+
+const updateUserProfile = async (
+  userId: string,
+  profile: {
+    name: string
+    email: string
+    tel: string
+    adresseLivraison: string
+  },
+) => {
+  const userRef = doc(db, collectionUser, userId)
+  await updateDoc(userRef, {
+    ...profile,
+    update_At: new Date(),
+  })
+}
+
+export {
+  connectedUser,
+  createUser,
+  getCurrentUser,
+  saveMissingDeliveryDetails,
+  updateUserProfile,
+}

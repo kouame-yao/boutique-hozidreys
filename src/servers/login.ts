@@ -1,13 +1,19 @@
 import { authMiddleware } from '#/middlewares/auth-middleware'
 import { validatorSchema } from '#/middlewares/validator'
 import type { UserCurrentType } from '#/schema'
-import { connectedUser, createUser, getCurrentUser } from '#/services/login'
+import {
+  connectedUser,
+  createUser,
+  getCurrentUser,
+  saveMissingDeliveryDetails,
+  updateUserProfile,
+} from '#/services/login'
 import { clearSessionCookie } from '#/utils/sessions'
 import { createServerFn } from '@tanstack/react-start'
 import { z } from 'zod'
 
 export const UserSchema = z.object({
-  name: z.string(),
+  name: z.string().min(3).max(255),
   email: z.email(),
   password: z.string().min(6),
 })
@@ -16,6 +22,14 @@ export const UserSchemaConnect = z.object({
   password: z.string().min(6),
 })
 export type UserType = z.infer<typeof UserSchema>
+
+const UserProfileSchema = z.object({
+  name: z.string().trim().min(3).max(255),
+  email: z.email(),
+  tel: z.string().trim().max(32),
+  adresseLivraison: z.string().trim().max(500),
+})
+export type UserProfileType = z.infer<typeof UserProfileSchema>
 
 const createUserFn = createServerFn()
   .validator((data: UserType) => validatorSchema(UserSchema, data))
@@ -35,7 +49,7 @@ const connectedUserFn = createServerFn()
   )
   .handler(async ({ data }) => {
     try {
-      const user = await connectedUser(data.email, data.password)
+      await connectedUser(data.email, data.password)
     } catch (error: any) {
       console.log(error)
       throw error
@@ -46,12 +60,47 @@ const getUserFn = createServerFn()
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     if (!context.session) return null
-    const user = await getCurrentUser(context.session)
+    const user = (await getCurrentUser(
+      context.session,
+    )) as UserCurrentType | null
     return user ?? null
+  })
+
+const saveMissingDeliveryDetailsFn = createServerFn({ method: 'POST' })
+  .middleware([authMiddleware])
+  .validator((data: { tel: string; adresseLivraison: string }) =>
+    validatorSchema(
+      z.object({
+        tel: z.string().trim().min(8),
+        adresseLivraison: z.string().trim().min(5),
+      }),
+      data,
+    ),
+  )
+  .handler(async ({ data, context }) => {
+    if (!context.session) throw new Error('Unauthorized')
+    return saveMissingDeliveryDetails(context.session, data)
+  })
+
+const updateUserProfileFn = createServerFn({ method: 'POST' })
+  .middleware([authMiddleware])
+  .validator((data: UserProfileType) =>
+    validatorSchema(UserProfileSchema, data),
+  )
+  .handler(async ({ data, context }) => {
+    if (!context.session) throw new Error('Unauthorized')
+    await updateUserProfile(context.session, data)
   })
 
 const logOutFn = createServerFn().handler(async () => {
   return clearSessionCookie()
 })
 
-export { connectedUserFn, createUserFn, getUserFn, logOutFn }
+export {
+  connectedUserFn,
+  createUserFn,
+  getUserFn,
+  logOutFn,
+  saveMissingDeliveryDetailsFn,
+  updateUserProfileFn,
+}

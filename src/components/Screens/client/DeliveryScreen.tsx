@@ -1,5 +1,7 @@
 import TitleBar from '#/components/TitleBar'
+import { useAuth } from '#/hook/auth'
 import { useAddCommande } from '#/hook/admin-query-hook/commande'
+import { saveMissingDeliveryDetailsFn } from '#/servers/login'
 import type { productType } from '#/schema'
 import { useStoreCart } from '#/store/productStore'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -10,8 +12,7 @@ import { toast } from 'sonner'
 import z from 'zod'
 
 const deliveryFormSchema = z.object({
-  firstName: z.string().trim().min(2, 'Entrez votre prénom'),
-  lastName: z.string().trim().min(2, 'Entrez votre nom'),
+  name: z.string().trim().min(2, 'Entrez votre nom'),
   email: z.union([z.string().trim().email('E-mail invalide'), z.literal('')]),
   phone: z.string().trim().min(8, 'Entrez un numéro de téléphone valide'),
   deliveryType: z.enum(['abidjan', 'expedition']),
@@ -56,6 +57,7 @@ const cities = [
 function DeliveryScreen({ product = [] }: { product?: productType[] }) {
   const [submitting, setSubmitting] = useState(false)
   const { cart, clearCart, total } = useStoreCart()
+  const { setUser, user } = useAuth()
   const addCommande = useAddCommande()
   const navigate = useNavigate()
   const {
@@ -63,12 +65,13 @@ function DeliveryScreen({ product = [] }: { product?: productType[] }) {
     handleSubmit,
     watch,
     resetField,
+    getValues,
+    reset,
     formState: { errors },
   } = useForm<DeliveryFormValues>({
     resolver: zodResolver(deliveryFormSchema),
     defaultValues: {
-      firstName: '',
-      lastName: '',
+      name: '',
       email: '',
       phone: '',
       deliveryType: 'abidjan',
@@ -82,41 +85,83 @@ function DeliveryScreen({ product = [] }: { product?: productType[] }) {
   const paymentMethod = watch('paymentMethod')
 
   useEffect(() => {
+    if (!user) return
+
+    const currentValues = getValues()
+    reset({
+      ...currentValues,
+      name: currentValues.name || user.name,
+      email: currentValues.email || user.email || '',
+      phone: currentValues.phone || user.tel || '',
+      address: currentValues.address || user.adresseLivraison || '',
+    })
+  }, [getValues, reset, user])
+
+  useEffect(() => {
     resetField('destination')
   }, [deliveryType, resetField])
 
   const subtotal = total?.({ cart, product }) ?? 0
   const deliveryFee = deliveryType === 'abidjan' ? 1500 : 3500
 
-  const submitOrder = (values: DeliveryFormValues) => {
+  const submitOrder = async (values: DeliveryFormValues) => {
     if (cart.length === 0) {
       toast.error('Votre panier est vide')
       return
     }
 
     setSubmitting(true)
-    addCommande.mutate(
-      {
-        customer: `${values.firstName} ${values.lastName}`,
+    try {
+      await addCommande.mutateAsync({
+        customer: values.name,
         amount: subtotal + deliveryFee,
         status: 'Nouvelle',
         items: cart,
         phone: values.phone,
         address: `${values.deliveryType === 'abidjan' ? 'Livraison Grand Abidjan' : 'Expédition'} - ${values.destination} - ${values.address}`,
         paymentMethod: values.paymentMethod,
-      },
-      {
-        onSuccess: () => {
-          clearCart()
-          toast.success('Votre commande a été confirmée')
-          void navigate({ to: '/orders' })
-        },
-        onError: () => {
-          toast.error('Impossible de confirmer la commande')
-        },
-        onSettled: () => setSubmitting(false),
-      },
-    )
+      })
+
+      if (
+        user &&
+        (!user.tel?.trim() || !user.adresseLivraison?.trim())
+      ) {
+        try {
+          const updated = await saveMissingDeliveryDetailsFn({
+            data: {
+              tel: values.phone,
+              adresseLivraison: values.address,
+            },
+          })
+          if (updated) {
+            setUser({
+              ...user,
+              tel: user.tel?.trim() ? user.tel : values.phone,
+              adresseLivraison: user.adresseLivraison?.trim()
+                ? user.adresseLivraison
+                : values.address,
+            })
+          }
+        } catch (error) {
+          console.error('Échec de mise à jour des coordonnées de livraison', error)
+          toast.error(
+            'Commande confirmée, mais les coordonnées manquantes n’ont pas pu être enregistrées sur votre compte.',
+          )
+        }
+      }
+
+      clearCart()
+      toast.success('Votre commande a été confirmée')
+      void navigate({ to: '/orders' })
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : 'Impossible de confirmer la commande',
+      )
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -125,24 +170,16 @@ function DeliveryScreen({ product = [] }: { product?: productType[] }) {
         <TitleBar suject="delivery" complement="information" bar="right" />
 
         <form onSubmit={handleSubmit(submitOrder)} id="delivery-order-form">
-          <div className="grid md:grid-cols-2 gap-[15px] mb-[29px] mt-[32px]">
+          <div className="mb-[29px] mt-[32px]">
             <input
-              {...register('firstName')}
-              placeholder="Prénom"
-              type="text"
-              className="px-3 h-[51px] border border-[#C5C5C5] outline-none focus:border-black"
-            />
-            <input
-              {...register('lastName')}
+              {...register('name')}
               placeholder="Nom"
               type="text"
-              className="px-3 h-[51px] border border-[#C5C5C5] outline-none focus:border-black"
+              className="px-3 h-[51px] w-full border border-[#C5C5C5] outline-none focus:border-black"
             />
-            {errors.firstName && (
-              <p className="text-sm text-red-600">{errors.firstName.message}</p>
-            )}
-            {errors.lastName && (
-              <p className="text-sm text-red-600">{errors.lastName.message}</p>
+
+            {errors.name && (
+              <p className="text-sm text-red-600">{errors.name.message}</p>
             )}
           </div>
 

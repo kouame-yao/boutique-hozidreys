@@ -110,8 +110,10 @@ export default function Categorie() {
                 Toutes les catégories
               </h2>
               <p className="mt-1 text-sm text-[#8d817a]">
-                {dataCategorieQuery.length &&
-                  `${dataCategorieQuery.length} catégories dans votre catalogue`}
+                {dataCategorieQuery.length}{' '}
+                {dataCategorieQuery.length > 1
+                  ? 'catégories dans votre catalogue'
+                  : 'catégorie dans votre catalogue'}
               </p>
             </div>
             <span className="flex size-10 items-center justify-center rounded-xl bg-[#f7f0eb] text-[#a87968]">
@@ -119,9 +121,21 @@ export default function Categorie() {
             </span>
           </div>
           <div className="divide-y divide-[#f3efeb]">
-            {!allCategorieQuery.isFetched
-              ? 'chargement des données'
-              : dataCategorieQuery.map((cat) => (
+            {allCategorieQuery.isPending ? (
+              <p className="py-5 text-sm text-[#8d817a]">
+                Chargement des catégories…
+              </p>
+            ) : allCategorieQuery.isError ? (
+              <p role="alert" className="py-5 text-sm text-red-700">
+                Impossible de charger les catégories :{' '}
+                {allCategorieQuery.error.message}
+              </p>
+            ) : dataCategorieQuery.length === 0 ? (
+              <p className="py-5 text-sm text-[#8d817a]">
+                Aucune catégorie enregistrée.
+              </p>
+            ) : (
+              dataCategorieQuery.map((cat) => (
                   <CategoryRow
                     open={setShowMoadale}
                     openDetails={setShowDetails}
@@ -131,7 +145,8 @@ export default function Categorie() {
                     onDeleteCat={onsubmitDeleteCat}
                     isloading={deleteCategorieMutation.isPending}
                   />
-                ))}
+                ))
+            )}
           </div>
         </section>
         <section className="h-fit rounded-2xl border border-[#eee8e2] bg-white p-5 sm:p-6">
